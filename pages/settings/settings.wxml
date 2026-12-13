@@ -1,0 +1,105 @@
+<view class="page">
+
+  <!-- 概览 -->
+  <view class="overview">
+    <view class="ov-item">
+      <text class="ov-num">{{totalRecords}}</text>
+      <text class="ov-label">条记录</text>
+    </view>
+    <view class="ov-line"></view>
+    <view class="ov-item">
+      <text class="ov-num">{{courseCount}}</text>
+      <text class="ov-label">门课程</text>
+    </view>
+    <view class="ov-line"></view>
+    <view class="ov-item">
+      <text class="ov-num">{{totalExpense}}</text>
+      <text class="ov-label">累计支出</text>
+    </view>
+  </view>
+
+  <!-- 记账 -->
+  <view class="group-title">记账</view>
+  <view class="card">
+    <view class="cell">
+      <text class="cell-label">每月预算</text>
+      <input class="cell-input" type="digit" value="{{budgetInput}}"
+             placeholder="不设置" placeholder-class="ph"
+             bindinput="onBudgetInput" bindblur="onBudgetBlur" />
+      <text class="unit">元</text>
+    </view>
+  </view>
+  <view class="hint">设置后在记账首页显示预算进度，留空表示不限额。</view>
+
+  <!-- 学期 -->
+  <view class="group-title">学期与课表</view>
+  <view class="card">
+    <picker mode="date" value="{{semesterStart}}" bindchange="onStartDate">
+      <view class="cell">
+        <text class="cell-label">学期第 1 周周一</text>
+        <view class="cell-value">{{semesterStart}}</view>
+        <text class="cell-arrow">›</text>
+      </view>
+    </picker>
+
+    <view class="cell">
+      <text class="cell-label">学期总周数</text>
+      <input class="cell-input" type="number" value="{{totalWeeks}}"
+             bindinput="onWeeksInput" bindblur="onWeeksBlur" />
+      <text class="unit">周</text>
+    </view>
+
+    <view class="cell">
+      <text class="cell-label">课表显示周末</text>
+      <view class="cell-tail">
+        <switch checked="{{showWeekend}}" color="#4F6BF6" bindchange="onWeekendChange" />
+      </view>
+    </view>
+  </view>
+  <view class="hint">改完这两项，课表页会自动跳到当前周。</view>
+
+  <!-- 节次时间 -->
+  <view class="group-title">节次时间</view>
+  <view class="card">
+    <view class="sec-row" wx:for="{{sections}}" wx:key="idx">
+      <text class="sec-idx">第 {{item.idx}} 节</text>
+      <picker mode="time" value="{{item.start}}" data-index="{{index}}" data-field="start" bindchange="onSectionTime">
+        <view class="sec-time">{{item.start}}</view>
+      </picker>
+      <text class="sec-dash">–</text>
+      <picker mode="time" value="{{item.end}}" data-index="{{index}}" data-field="end" bindchange="onSectionTime">
+        <view class="sec-time">{{item.end}}</view>
+      </picker>
+    </view>
+
+    <view class="sec-actions">
+      <view class="sec-btn" bindtap="onAddSection">＋ 加一节</view>
+      <view class="sec-btn" bindtap="onRemoveSection">－ 减一节</view>
+    </view>
+  </view>
+  <view class="hint">按你们学校的作息改，课表左侧显示的就是这里的时间。</view>
+
+  <!-- 数据 -->
+  <view class="group-title">数据备份</view>
+  <view class="card">
+    <view class="cell" bindtap="onExport">
+      <text class="cell-label">导出备份到剪贴板</text>
+      <text class="cell-arrow">›</text>
+    </view>
+    <view class="cell" bindtap="onImport">
+      <text class="cell-label">从剪贴板导入</text>
+      <text class="cell-arrow">›</text>
+    </view>
+    <view class="cell" bindtap="onClear">
+      <text class="cell-label danger">清空所有数据</text>
+      <text class="cell-arrow">›</text>
+    </view>
+  </view>
+  <view class="hint">数据只保存在这台手机上，卸载微信或清理存储会丢失，建议每月导出一次。</view>
+
+  <view class="footer">
+    <view class="footer-name">校园小本</view>
+    <view class="footer-desc">记账 · 课表 · 纯本地存储</view>
+  </view>
+
+</view>

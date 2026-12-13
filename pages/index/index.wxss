@@ -1,0 +1,275 @@
+.page {
+  min-height: 100vh;
+  padding: 8rpx 24rpx 180rpx;
+}
+
+/* 月份 */
+.month-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16rpx 0 24rpx;
+}
+
+.mnav {
+  width: 72rpx;
+  height: 64rpx;
+  line-height: 56rpx;
+  text-align: center;
+  font-size: 44rpx;
+  color: #b8bdc9;
+}
+
+.mtitle {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1f2430;
+  padding: 0 16rpx;
+}
+
+.mcaret {
+  font-size: 22rpx;
+  color: #b8bdc9;
+  margin-left: 8rpx;
+}
+
+/* 概览卡 */
+.hero {
+  background: linear-gradient(135deg, #4f6bf6 0%, #7b8dff 100%);
+  border-radius: 28rpx;
+  padding: 36rpx 36rpx 32rpx;
+  color: #ffffff;
+  box-shadow: 0 16rpx 36rpx rgba(79, 107, 246, 0.24);
+}
+
+.hero-label {
+  font-size: 24rpx;
+  opacity: 0.82;
+}
+
+.hero-amount {
+  margin-top: 6rpx;
+  font-size: 72rpx;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -1rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-meta {
+  display: flex;
+  align-items: center;
+  margin-top: 20rpx;
+}
+
+.hero-meta-item {
+  display: flex;
+  align-items: baseline;
+}
+
+.hm-label {
+  font-size: 24rpx;
+  opacity: 0.75;
+  margin-right: 10rpx;
+}
+
+.hm-value {
+  font-size: 28rpx;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-divider {
+  width: 1rpx;
+  height: 24rpx;
+  background: rgba(255, 255, 255, 0.35);
+  margin: 0 28rpx;
+}
+
+/* 预算 */
+.budget {
+  margin-top: 28rpx;
+  padding-top: 24rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.18);
+}
+
+.budget-track {
+  height: 10rpx;
+  border-radius: 10rpx;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+
+.budget-fill {
+  height: 100%;
+  border-radius: 10rpx;
+  background: #ffffff;
+  transition: width 0.25s ease;
+}
+
+.budget-fill.over {
+  background: #ffd166;
+}
+
+.budget-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12rpx;
+}
+
+.budget-text {
+  font-size: 22rpx;
+  opacity: 0.85;
+}
+
+/* 筛选 */
+.filters {
+  display: flex;
+  padding: 28rpx 4rpx 8rpx;
+}
+
+.chip {
+  padding: 10rpx 28rpx;
+  margin-right: 16rpx;
+  border-radius: 100rpx;
+  font-size: 26rpx;
+  color: #6b7280;
+  background: #eaecf1;
+}
+
+.chip.on {
+  color: #ffffff;
+  background: #1f2430;
+}
+
+/* 分组 */
+.group {
+  margin-top: 24rpx;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8rpx 12rpx;
+}
+
+.group-date {
+  font-size: 24rpx;
+  color: #9aa0ae;
+}
+
+.group-sum {
+  font-size: 22rpx;
+  color: #b8bdc9;
+  font-variant-numeric: tabular-nums;
+}
+
+.group-body {
+  background: #ffffff;
+  border-radius: 24rpx;
+  overflow: hidden;
+}
+
+.rec {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 28rpx;
+  position: relative;
+}
+
+.rec::after {
+  content: "";
+  position: absolute;
+  left: 96rpx;
+  right: 0;
+  bottom: 0;
+  height: 1rpx;
+  background: #f2f4f7;
+  transform: scaleY(0.5);
+}
+
+.rec:last-child::after {
+  display: none;
+}
+
+.rec-hover {
+  background: #fafbfc;
+}
+
+.rec-icon {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34rpx;
+  flex-shrink: 0;
+}
+
+.rec-main {
+  flex: 1;
+  min-width: 0;
+  padding-left: 20rpx;
+}
+
+.rec-name {
+  font-size: 29rpx;
+  color: #1f2430;
+}
+
+.rec-note {
+  margin-top: 4rpx;
+  font-size: 23rpx;
+  color: #b8bdc9;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rec-amount {
+  font-size: 30rpx;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding-left: 16rpx;
+}
+
+.rec-amount.expense {
+  color: #1f2430;
+}
+
+.rec-amount.income {
+  color: #22a06b;
+}
+
+.list-end {
+  padding: 40rpx 0 20rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: #c8ccd6;
+}
+
+/* 悬浮按钮 */
+.fab {
+  position: fixed;
+  right: 40rpx;
+  bottom: 48rpx;
+  width: 108rpx;
+  height: 108rpx;
+  border-radius: 50%;
+  background: #1f2430;
+  color: #ffffff;
+  font-size: 52rpx;
+  font-weight: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12rpx 28rpx rgba(31, 36, 48, 0.28);
+  z-index: 20;
+}
+
+.fab-hover {
+  transform: scale(0.94);
+  opacity: 0.9;
+}

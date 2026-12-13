@@ -1,0 +1,55 @@
+<view class="page">
+
+  <!-- 周切换 -->
+  <view class="week-bar">
+    <view class="wnav" bindtap="onPrevWeek">‹</view>
+    <view class="week-main">
+      <picker mode="selector" range="{{weekOptions}}" bindchange="onPickWeek">
+        <view class="week-title">第 {{week}} 周<text class="caret">▾</text></view>
+      </picker>
+      <view class="week-range">{{weekRange}}</view>
+    </view>
+    <view class="wnav" bindtap="onNextWeek">›</view>
+  </view>
+
+  <view class="week-sub">
+    <view class="today-btn" wx:if="{{week !== currentWeek}}" bindtap="goToday">回到本周</view>
+    <view class="week-sub-text" wx:else>本周 · 共 {{totalWeeks}} 周</view>
+    <view class="week-sub-text">点格子添加课程</view>
+  </view>
+
+  <!-- 课表格子 -->
+  <view class="grid">
+    <view class="grid-head">
+      <view class="head-corner"></view>
+      <view class="head-day {{h.today ? 'today' : ''}}" wx:for="{{heads}}" wx:key="day" wx:for-item="h">
+        <text class="dow">{{h.dow}}</text>
+        <text class="dom">{{h.dom}}</text>
+      </view>
+    </view>
+
+    <view class="grid-body">
+      <view class="time-col">
+        <view class="time-cell" wx:for="{{rows}}" wx:key="idx">
+          <text class="t-idx">{{item.idx}}</text>
+          <text class="t-time">{{item.start}}</text>
+        </view>
+      </view>
+
+      <view class="day-col {{col.today ? 'today' : ''}}" wx:for="{{cols}}" wx:key="day" wx:for-item="col">
+        <view class="cell" wx:for="{{rows}}" wx:key="idx" wx:for-item="sec"
+              data-day="{{col.day}}" data-sec="{{sec.idx}}" bindtap="onCellTap"></view>
+
+        <view class="course" wx:for="{{col.courses}}" wx:key="id" wx:for-item="c"
+              style="top:{{c.top}}rpx;height:{{c.height}}rpx;background:{{c.bg}};color:{{c.fg}}"
+              data-id="{{c.id}}" catchtap="onCourseTap">
+          <text class="c-name">{{c.name}}</text>
+          <text class="c-loc" wx:if="{{c.location}}">@{{c.location}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="grid-tip" wx:if="{{courseCount === 0}}">还没有课程，点任意格子开始添加</view>
+
+</view>
