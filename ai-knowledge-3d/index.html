@@ -1,0 +1,1733 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#03060e">
+<title>AI 知识宇宙 · 可交互 3D 术语星图</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#03060e;color:#e8eefc;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  #stage{position:fixed;inset:0;display:block;touch-action:none;cursor:grab;z-index:1}
+  #stage.pick{cursor:pointer}
+  #stage.dragging{cursor:grabbing}
+  .vignette{position:fixed;inset:0;pointer-events:none;z-index:2;
+    background:radial-gradient(125% 95% at 50% 44%,transparent 38%,rgba(0,0,0,.62) 100%)}
+
+  /* ---------- 左上 品牌 + 搜索 ---------- */
+  .brand{position:fixed;top:20px;left:22px;z-index:6;width:min(332px,calc(100vw - 44px))}
+  .brand h1{margin:0;font-size:19px;line-height:1.25;letter-spacing:.6px;font-weight:650;
+    background:linear-gradient(94deg,#8fd2ff,#b69dff 46%,#ff8ab8);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand .sub{margin-top:4px;font-size:11.5px;color:#8399bd;letter-spacing:.4px}
+  .brand .sub b{color:#c6d8f7;font-weight:600}
+
+  .search{margin-top:12px;position:relative}
+  .search input{width:100%;height:38px;padding:0 56px 0 33px;border-radius:11px;font-size:13px;
+    background:rgba(10,17,32,.74);border:1px solid rgba(110,160,230,.22);color:#dce8ff;outline:none;
+    backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);
+    transition:border-color .18s,box-shadow .18s}
+  .search input::placeholder{color:#5f739a}
+  .search input:focus{border-color:rgba(126,192,255,.62);box-shadow:0 0 0 3px rgba(80,150,255,.13)}
+  .search .ico{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#6c83a9;font-size:13px;pointer-events:none}
+  .search .cnt{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:11px;color:#7ef0c0;
+    opacity:0;transition:opacity .2s;pointer-events:none}
+  .search .cnt.on{opacity:1}
+
+  /* ---------- 图例 ---------- */
+  .legend{position:fixed;left:22px;bottom:20px;z-index:6;display:flex;flex-wrap:wrap;gap:7px;
+    max-width:min(600px,60vw)}
+  .chip{display:inline-flex;align-items:center;gap:6px;height:27px;padding:0 10px 0 8px;border-radius:9px;
+    font-size:11.5px;color:#a9bcd9;cursor:pointer;user-select:none;
+    background:rgba(10,17,32,.66);border:1px solid rgba(110,160,230,.16);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    transition:transform .16s,color .16s,border-color .16s,background .16s,box-shadow .16s}
+  .chip:hover{transform:translateY(-2px);color:#e3edff;background:rgba(18,28,50,.82)}
+  .chip .dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px currentColor}
+  .chip .n{color:#61789e;font-size:10px;font-variant-numeric:tabular-nums}
+  .chip.on{color:#fff;background:rgba(30,44,72,.9);border-color:rgba(140,200,255,.5);
+    box-shadow:0 0 0 1px rgba(140,200,255,.18),0 8px 22px rgba(20,60,140,.35)}
+
+  /* ---------- 右下 工具 ---------- */
+  .tools{position:fixed;right:22px;bottom:20px;z-index:6;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  .tools .row{display:flex;gap:8px}
+  .btn{width:38px;height:38px;border-radius:11px;border:1px solid rgba(110,160,230,.2);cursor:pointer;
+    background:rgba(10,17,32,.7);color:#b7c8e4;font-size:14px;line-height:1;display:grid;place-items:center;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    transition:transform .15s,color .15s,border-color .15s,background .15s}
+  .btn:hover{transform:translateY(-2px);color:#eaf3ff;border-color:rgba(140,200,255,.48)}
+  .btn:active{transform:translateY(0) scale(.96)}
+  .btn.on{color:#0a1224;background:linear-gradient(160deg,#8fd2ff,#b69dff);border-color:transparent;font-weight:700}
+  .btn.wide{width:auto;padding:0 13px;gap:6px;font-size:12px}
+
+  .hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;font-size:11.5px;color:#5f7091;
+    white-space:nowrap;pointer-events:none;transition:opacity .8s}
+  .hint.gone{opacity:0}
+  .hint kbd{font-family:inherit;color:#9db4d8;background:rgba(120,170,255,.1);border:1px solid rgba(120,170,255,.18);
+    border-radius:5px;padding:1px 5px;margin:0 2px}
+
+  /* ---------- 详情面板 ---------- */
+  .panel{position:fixed;top:50%;right:22px;transform:translate(26px,-50%);width:min(392px,calc(100vw - 44px));
+    max-height:min(78vh,700px);z-index:9;display:flex;flex-direction:column;
+    border-radius:16px;overflow:hidden;opacity:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(14,22,40,.9),rgba(8,13,26,.94));
+    border:1px solid rgba(120,170,255,.2);
+    box-shadow:0 26px 70px rgba(0,0,0,.62),inset 0 1px 0 rgba(180,215,255,.08);
+    backdrop-filter:blur(20px) saturate(1.25);-webkit-backdrop-filter:blur(20px) saturate(1.25);
+    transition:opacity .26s ease,transform .34s cubic-bezier(.22,.9,.24,1)}
+  .panel.on{opacity:1;pointer-events:auto;transform:translate(0,-50%)}
+  .p-head{display:flex;align-items:center;gap:8px;padding:13px 14px 0}
+  .p-cat{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.4px;
+    padding:4px 9px;border-radius:7px;border:1px solid currentColor}
+  .p-idx{margin-left:auto;font-size:10.5px;color:#5f7292;font-variant-numeric:tabular-nums}
+  .p-close{width:26px;height:26px;border-radius:8px;border:1px solid rgba(120,170,255,.18);background:transparent;
+    color:#8ea6c8;cursor:pointer;font-size:13px;display:grid;place-items:center;transition:.15s}
+  .p-close:hover{color:#fff;border-color:rgba(255,120,150,.5);background:rgba(255,80,120,.12)}
+  .p-body{padding:10px 16px 16px;overflow:auto;overscroll-behavior:contain;flex:1 1 auto;min-height:0}
+  .p-zh{margin:6px 0 0;font-size:23px;line-height:1.25;letter-spacing:.5px;font-weight:650;color:#f2f7ff}
+  .p-en{margin-top:3px;font-size:12px;color:#7f95b6;letter-spacing:.7px;font-family:ui-monospace,"SF Mono",Consolas,monospace}
+  .p-tag{margin:12px 0 0;font-size:12.5px;line-height:1.7;color:#b9cbe6;padding-left:10px;border-left:2px solid rgba(120,180,255,.4)}
+  .p-sec{margin-top:15px}
+  .p-sec h3{margin:0 0 6px;font-size:11px;letter-spacing:1.2px;color:#6c82a4;font-weight:600;text-transform:uppercase}
+  .p-sec p{margin:0;font-size:12.8px;line-height:1.82;color:#cfdcf0}
+  .p-eg{background:rgba(120,170,255,.06);border:1px solid rgba(120,170,255,.12);border-radius:10px;padding:11px 12px}
+  .p-eg h3{color:#7fd0ff}
+  .p-eg p{color:#bcd2ee;font-size:12.5px}
+  .p-rel{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .rel{font-size:11.5px;padding:5px 9px;border-radius:8px;cursor:pointer;color:#a9c6ea;
+    background:rgba(90,140,220,.1);border:1px solid rgba(120,170,255,.2);transition:.15s}
+  .rel:hover{color:#fff;background:rgba(120,180,255,.2);transform:translateY(-1px)}
+  .p-nav{display:flex;gap:8px;margin-top:16px;padding-top:13px;border-top:1px solid rgba(120,170,255,.1)}
+  .p-nav button{flex:1;height:31px;border-radius:8px;cursor:pointer;font-size:11.5px;color:#a5bcdb;
+    background:rgba(90,140,220,.09);border:1px solid rgba(120,170,255,.16);transition:.15s}
+  .p-nav button:hover{color:#fff;background:rgba(120,180,255,.2)}
+
+  /* ---------- 帮助 ---------- */
+  .mask{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;
+    background:rgba(2,5,12,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    opacity:0;pointer-events:none;transition:opacity .24s}
+  .mask.on{opacity:1;pointer-events:auto}
+  .help{position:relative;width:min(568px,100%);border-radius:18px;padding:24px 26px;
+    background:linear-gradient(180deg,rgba(16,25,45,.96),rgba(8,13,26,.98));
+    border:1px solid rgba(120,170,255,.22);box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  .help h2{margin:0 0 5px;font-size:17px;color:#eaf2ff;letter-spacing:.5px}
+  .help .x{position:absolute;right:14px;top:13px;width:26px;height:26px;border-radius:8px;cursor:pointer;
+    border:1px solid rgba(120,170,255,.18);background:transparent;color:#8ea6c8;display:grid;place-items:center;font-size:13px}
+  .help .x:hover{color:#fff;border-color:rgba(255,120,150,.5);background:rgba(255,80,120,.12)}
+  .help .lead{margin:0 0 18px;font-size:12.5px;color:#7b90b2;line-height:1.6}
+  .help dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:12px 18px;font-size:13px}
+  .help dt{color:#9fc3f5;white-space:nowrap;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+  .help dd{margin:0;color:#b8cae4}
+  .help .foot{margin-top:18px;display:flex;justify-content:flex-end}
+  .help .ok{padding:8px 18px;border-radius:9px;cursor:pointer;font-size:12.5px;color:#08111f;font-weight:600;
+    background:linear-gradient(140deg,#8fd2ff,#b69dff);border:none}
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:820px){
+    .brand{top:14px;left:14px;width:calc(100vw - 28px)}
+    .brand h1{font-size:16.5px}
+    .legend{left:14px;right:14px;bottom:14px;max-width:none;flex-wrap:nowrap;overflow-x:auto;
+      padding-bottom:4px;scrollbar-width:none}
+    .legend::-webkit-scrollbar{display:none}
+    .chip{flex:0 0 auto}
+    .tools{right:14px;bottom:56px;flex-direction:row}
+    .hint{display:none}
+    .panel{top:auto;bottom:0;right:0;left:0;width:100%;max-height:62vh;border-radius:18px 18px 0 0;
+      transform:translateY(24px)}
+    .panel.on{transform:translateY(0)}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<div class="vignette"></div>
+
+<header class="brand">
+  <h1>AI 知识宇宙</h1>
+  <div class="sub"><b id="statNodes">78</b> 个核心术语 · <b>8</b> 个领域 · 拖拽旋转，点击任意星体</div>
+  <div class="search">
+    <span class="ico">⌕</span>
+    <input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="搜索术语 / 英文名，如 幻觉、LoRA、RAG">
+    <span class="cnt" id="qcnt">命中 0</span>
+  </div>
+</header>
+
+<nav class="legend" id="legend"></nav>
+
+<div class="tools">
+  <div class="row">
+    <button class="btn" id="btnIn" title="放大">＋</button>
+    <button class="btn" id="btnOut" title="缩小">－</button>
+  </div>
+  <div class="row">
+    <button class="btn" id="btnSpin" title="自转开关（空格）">◐</button>
+    <button class="btn" id="btnRand" title="随机漫游">⚄</button>
+    <button class="btn" id="btnReset" title="重置视角（R）">⟲</button>
+    <button class="btn" id="btnHelp" title="操作说明（?）">?</button>
+  </div>
+</div>
+
+<div class="hint" id="hint">拖拽旋转 · 滚轮缩放 · 点击星体查看定义 · <kbd>空格</kbd> 暂停自转 · <kbd>/</kbd> 搜索</div>
+
+<aside class="panel" id="panel" aria-live="polite">
+  <div class="p-head">
+    <span class="p-cat" id="pCat">分类</span>
+    <span class="p-idx" id="pIdx"></span>
+    <button class="p-close" id="pClose" title="关闭（Esc）">✕</button>
+  </div>
+  <div class="p-body" id="pBody"></div>
+</aside>
+
+<div class="mask" id="mask">
+  <div class="help">
+    <button class="x" id="helpX" title="关闭">✕</button>
+    <h2>怎么玩这张星图</h2>
+    <p class="lead">一颗星体 = 一个 AI 术语；颜色 = 所属领域；连线 = 概念之间的依赖或对照关系。</p>
+    <dl>
+      <dt>拖拽 / 单指滑动</dt><dd>旋转星图，松手带惯性</dd>
+      <dt>滚轮 / 双指捏合</dt><dd>拉近拉远，看清楚细节或看全局</dd>
+      <dt>单击星体</dt><dd>右侧展开定义、类比与相关术语（可继续跳转）</dd>
+      <dt>单击领域球</dt><dd>相机自动转向该领域，其余变暗</dd>
+      <dt>图例 / 搜索框</dt><dd>按领域聚焦，或实时高亮命中的术语</dd>
+      <dt>Space</dt><dd>暂停 / 恢复自动旋转</dd>
+      <dt>R / Esc / ?</dt><dd>重置视角 / 关闭面板 / 打开本说明</dd>
+      <dt>双击空白</dt><dd>重置视角</dd>
+    </dl>
+    <div class="foot"><button class="ok" id="helpOk">开始探索</button></div>
+  </div>
+</div>
+
+<noscript><div style="position:fixed;inset:0;display:grid;place-items:center;background:#03060e;color:#9fb3d1;font-size:14px">需要启用 JavaScript 才能渲染 3D 星图。</div></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     1. 领域与术语数据
+     ========================================================= */
+  const CATS = [
+    { id: 'basis', zh: '基础概念', en: 'Foundations',            color: '#5aa9ff' },
+    { id: 'ml',    zh: '机器学习工程', en: 'ML Engineering',     color: '#26e0c0' },
+    { id: 'nn',    zh: '神经网络', en: 'Neural Networks',        color: '#a07dff' },
+    { id: 'llm',   zh: '大语言模型', en: 'Large Language Models', color: '#ff5c9d' },
+    { id: 'train', zh: '训练与微调', en: 'Training & Tuning',    color: '#ff9f43' },
+    { id: 'infer', zh: '推理与生成', en: 'Inference & Generation', color: '#ffd83d' },
+    { id: 'agent', zh: '智能体与工具', en: 'Agents & Tools',     color: '#4ce88a' },
+    { id: 'safe',  zh: '评估与安全', en: 'Eval & Safety',        color: '#ff6b6b' }
+  ];
+
+  const RAW = [
+    /* ---------------- 基础概念 ---------------- */
+    { id:'ai', cat:'basis', zh:'人工智能', en:'Artificial Intelligence',
+      tag:'让机器完成感知、推理、决策与生成的技术总称',
+      def:'研究如何让机器表现出通常需要人类智能的行为，覆盖感知、推理、决策与生成。它是一个伞形概念：规则系统、机器学习、大模型都在其下，但彼此技术路线差异极大。',
+      eg:'像“交通工具”——自行车、汽车、高铁都算，可它们的实现原理完全不同。',
+      rel:['ml','dl','transformer'] },
+    { id:'ml', cat:'basis', zh:'机器学习', en:'Machine Learning',
+      tag:'不手写规则，让程序从数据中自动总结规律',
+      def:'给定样本，算法自动拟合一个从输入到输出的映射函数，并希望它对没见过的数据也有效。核心不是“记住答案”，而是“泛化”。',
+      eg:'不是教孩子一条条背交规，而是让他看大量路况后自己总结出规律。',
+      rel:['dl','sup','selfsup'] },
+    { id:'dl', cat:'basis', zh:'深度学习', en:'Deep Learning',
+      tag:'用多层神经网络做机器学习，特征也由模型自己学',
+      def:'机器学习的子领域，用多层神经网络堆叠出层次化表示。层数深、参数多，能直接从原始数据里学出特征，代替大量人工特征工程。',
+      eg:'传统机器学习要人把菜洗好切好，深度学习直接把原料倒进锅。',
+      rel:['ml','transformer','backprop'] },
+    { id:'sup', cat:'basis', zh:'监督学习', en:'Supervised Learning',
+      tag:'用带标准答案的数据学“输入→输出”的映射',
+      def:'训练数据每条都带标签（正确答案），模型学习从输入预测标签。分类与回归都属于此类，是工业界落地最广的范式。',
+      eg:'刷一本附答案的题库：做完立刻对答案，慢慢就学会了套路。',
+      rel:['unsup','selfsup','overfit'] },
+    { id:'unsup', cat:'basis', zh:'无监督学习', en:'Unsupervised Learning',
+      tag:'没有标签，靠数据自身的结构做聚类与降维',
+      def:'只给输入、不给答案，让模型发现数据内部的结构：聚类、降维、异常检测、密度估计。评估往往比监督学习更难。',
+      eg:'把一筐没贴标签的乐高，按形状和颜色自己分成几堆。',
+      rel:['sup','selfsup','embedding'] },
+    { id:'selfsup', cat:'basis', zh:'自监督学习', en:'Self-Supervised Learning',
+      tag:'从数据本身造出监督信号，大模型预训练的核心范式',
+      def:'把数据的一部分藏起来让模型预测（遮字、预测下一个 token、图文配对），标签由数据自带，不需要人工标注。这让训练可以吃到近乎无限的语料。',
+      eg:'完形填空：答案本来就藏在句子里，不用老师出题。',
+      rel:['sup','pretrain','token'] },
+    { id:'rl', cat:'basis', zh:'强化学习', en:'Reinforcement Learning',
+      tag:'智能体通过试错与环境交互，最大化累积奖励',
+      def:'没有标准答案，只有稀疏的奖励信号。智能体在状态中采取动作，根据回报调整策略，需要处理探索与利用的平衡。RLHF 就是把这一套用到语言模型上。',
+      eg:'训狗：做对了给零食，它自己摸索出“坐下能拿到吃的”。',
+      rel:['rlhf','rewardhack','agent'] },
+    { id:'overfit', cat:'basis', zh:'过拟合', en:'Overfitting',
+      tag:'把训练集的噪声也背下来，新数据上就歇了',
+      def:'模型容量相对数据过大时，会记住训练样本的细节与噪声，表现为训练指标很好、验证/测试指标明显变差。靠更多数据、正则化、早停、简化模型来缓解。',
+      eg:'把练习册答案背得滚瓜烂熟，换一套题立刻露馅。',
+      rel:['reg','biasvar','split'] },
+    { id:'induction', cat:'basis', zh:'归纳偏置', en:'Inductive Bias',
+      tag:'算法对“什么样的解更可能”的先验偏好',
+      def:'有限样本无法唯一确定规律，算法必须带假设才能泛化：CNN 假设相邻像素相关、Transformer 假设任意位置可直接关联。偏置与任务匹配时学习效率极高，不匹配时就学不动。',
+      eg:'先入为主地认为“看画先看局部”，画人像就学得飞快，读散文就未必。',
+      rel:['cnn','transformer','overfit'] },
+
+    /* ---------------- 机器学习 ---------------- */
+    { id:'feature', cat:'ml', zh:'特征工程', en:'Feature Engineering',
+      tag:'把原始数据加工成模型真正吃得下的数值表示',
+      def:'构造统计量、交叉项、分箱、编码等特征，把领域知识注入模型。深度学习的价值之一，就是把这一步大幅自动化，但表格数据里它依然关键。',
+      eg:'做饭前洗菜切配：配得越到位，后面怎么炒都不难吃。',
+      rel:['embedding','baseline','leakage'] },
+    { id:'split', cat:'ml', zh:'训练/验证/测试集', en:'Train / Val / Test Split',
+      tag:'三份互不重叠的数据，各司其职防止自欺',
+      def:'训练集学参数，验证集调超参与做模型选择，测试集只在最后评估一次。测试集被反复使用，就等于被间接训练，指标会虚高。',
+      eg:'平时作业、模拟考、高考——三套题混着用，成绩就没意义了。',
+      rel:['crossval','leakage','overfit'] },
+    { id:'crossval', cat:'ml', zh:'交叉验证', en:'Cross-Validation',
+      tag:'轮流留一份做验证，用平均分替代单次切分',
+      def:'把数据切成 K 折，每次用 K-1 折训练、剩 1 折验证，重复 K 次后取平均。样本少时比单次切分稳定得多，代价是训练成本乘以 K。',
+      eg:'换着人当考官，避免某一次恰好考到你刚背过的题。',
+      rel:['split','hyper','overfit'] },
+    { id:'reg', cat:'ml', zh:'正则化', en:'Regularization',
+      tag:'在目标里加惩罚，压住模型复杂度',
+      def:'通过 L1/L2 权重惩罚、Dropout、早停、数据增强等手段抑制过拟合。本质是在“拟合训练数据”和“保持简单”之间做权衡。',
+      eg:'给答案加一条规矩：解释越绕越扣分，逼它讲简单话。',
+      rel:['overfit','biasvar','hyper'] },
+    { id:'biasvar', cat:'ml', zh:'偏差-方差权衡', en:'Bias–Variance Tradeoff',
+      tag:'误差 = 偏差² + 方差 + 噪声，两头要平衡',
+      def:'模型太简单则偏差高（欠拟合），太复杂则方差高（对训练集波动敏感、过拟合）。加深模型降偏差、加正则降方差，二者此消彼长。',
+      eg:'射箭：系统性偏左是偏差，弹着点四处散是方差。',
+      rel:['overfit','reg','baseline'] },
+    { id:'leakage', cat:'ml', zh:'数据泄漏', en:'Data Leakage',
+      tag:'训练时混进了预测时根本拿不到的信息',
+      def:'常见形态：用了未来数据、把标签派生的字段当特征、在切分前做全局归一化、用测试集调参。结果是离线指标漂亮，上线立刻崩。',
+      eg:'考前偷看了答案：分数很高，但不代表真会。',
+      rel:['split','crossval','bench'] },
+    { id:'imbalance', cat:'ml', zh:'类别不平衡', en:'Class Imbalance',
+      tag:'正负样本比例悬殊，准确率会骗人',
+      def:'例如欺诈检测里 1000 笔只有 1 笔异常。此时全预测“正常”也能拿到 99.9% 准确率。要看 PR-AUC、F1、召回率，并用重采样、类别加权、代价敏感学习处理。',
+      eg:'全判“健康”也能刷出高分，但一个病人都没抓到。',
+      rel:['prf1','confusion','bench'] },
+    { id:'baseline', cat:'ml', zh:'基线模型', en:'Baseline',
+      tag:'先用最简单的方法跑出一个可比较的参照分',
+      def:'规则、均值预测、逻辑回归、现成开源模型的分数就是基线。任何复杂方案的价值，都要用“比基线高多少”来衡量，否则无法判断改进是否真实。',
+      eg:'先测一遍步行要多久，才有资格说开车方案值不值。',
+      rel:['bench','hyper','feature'] },
+    { id:'hyper', cat:'ml', zh:'超参数', en:'Hyperparameter',
+      tag:'训练前由人设定、训练中不会自己变的参数',
+      def:'学习率、批大小、层数、正则强度、温度等都算。它们不是通过梯度学出来的，而要靠网格/随机/贝叶斯搜索在验证集上挑。',
+      eg:'火候和时长是厨师定的，菜的味道是烹饪过程自己长出来的。',
+      rel:['crossval','reg','sft'] },
+
+    /* ---------------- 神经网络 ---------------- */
+    { id:'perceptron', cat:'nn', zh:'感知机', en:'Perceptron',
+      tag:'加权求和再加阈值的极简神经元',
+      def:'对输入做线性组合后用阶跃函数输出，只能划出线性可分的边界。单层感知机连 XOR 都学不了，必须堆叠多层并加非线性才能突破。',
+      eg:'一根投票线：票数够就亮灯。',
+      rel:['backprop','act','residual'] },
+    { id:'backprop', cat:'nn', zh:'反向传播', en:'Backpropagation',
+      tag:'用链式法则把误差梯度逐层回传',
+      def:'从损失出发，按计算图反向求每层参数的偏导，再交给优化器更新。它是深度学习能真正训练起来的关键，也是自动微分框架的核心。',
+      eg:'考试错题逐个追责到每道工序，看哪一步该改。',
+      rel:['act','residual','transformer'] },
+    { id:'act', cat:'nn', zh:'激活函数', en:'Activation Function',
+      tag:'给网络注入非线性，否则堆多深都等于一层',
+      def:'ReLU、GELU、Sigmoid、Tanh 等把线性输出映射成非线性。没有它，任意多层线性变换的复合仍然是线性变换，表达能力不会增长。',
+      eg:'没有开关，再多水管接起来也只是同一根水管。',
+      rel:['perceptron','backprop','norm'] },
+    { id:'cnn', cat:'nn', zh:'卷积神经网络', en:'CNN',
+      tag:'用滑动卷积核提取局部特征，权重共享',
+      def:'卷积核在图上滑动做局部加权求和，同一组权重在所有位置复用，因此参数量小、自带平移等变性。曾经是视觉任务的绝对主力，如今与 Transformer 混用。',
+      eg:'拿放大镜在图上逐块扫，专门找同一种花纹。',
+      rel:['rnn','attention','induction'] },
+    { id:'rnn', cat:'nn', zh:'循环神经网络', en:'Recurrent Neural Network',
+      tag:'按顺序处理序列，隐状态一步步往后传',
+      def:'每一步读入一个元素并更新隐状态，因此天然处理变长序列。但长距离依赖易梯度消失，LSTM/GRU 用门控缓解；如今长序列任务基本让位给注意力机制。',
+      eg:'边听边记，每句话都接着上一句的笔记往下写。',
+      rel:['attention','transformer','cnn'] },
+    { id:'attention', cat:'nn', zh:'注意力机制', en:'Attention',
+      tag:'让每个位置按相关性加权读取其他位置的信息',
+      def:'用 Query 与 Key 算相似度得到权重，再对 Value 加权求和。它一步就能连上任意距离的位置，解决长依赖，且可完全并行计算。',
+      eg:'读句子时眼睛会立刻回看关键的那个词，而不是从头再读一遍。',
+      rel:['transformer','ctx','kvcache'] },
+    { id:'transformer', cat:'nn', zh:'Transformer', en:'Transformer',
+      tag:'纯注意力堆叠的架构，当今几乎所有大模型的底座',
+      def:'由多头自注意力 + 前馈网络 + 残差与归一化堆叠而成。训练可并行、易扩展、对长序列友好，2017 年提出后统一了 NLP 与多模态。',
+      eg:'开会时每个人同时听所有人发言，而不是排队一个个传话。',
+      rel:['attention','residual','norm'] },
+    { id:'residual', cat:'nn', zh:'残差连接', en:'Residual Connection',
+      tag:'把输入直接加到输出上，让梯度有高速公路',
+      def:'y = F(x) + x。让每层只需学习“增量”，既缓解梯度消失，又让上百层的网络可训练；没有它，深网络会退化得比浅网络还差。',
+      eg:'每层只写“补充说明”，原文照抄传下去，信息一路不丢。',
+      rel:['norm','transformer','backprop'] },
+    { id:'norm', cat:'nn', zh:'层归一化', en:'LayerNorm / RMSNorm',
+      tag:'把激活值拉回统一尺度，稳住训练',
+      def:'对每个 token 的特征维度做标准化（LayerNorm 减均值除方差，RMSNorm 只除均方根），使深层训练不易爆掉、对学习率更宽容。',
+      eg:'每道工序后都把音量调回同一档，避免越传越炸。',
+      rel:['residual','act','backprop'] },
+    { id:'embedding', cat:'nn', zh:'嵌入向量', en:'Embedding',
+      tag:'把离散对象映射成稠密向量，语义近则距离近',
+      def:'词、句子、图片、用户都能被编码成几百到几千维的实数向量。向量的几何关系承载语义，因此可以算相似度、做检索与聚类。',
+      eg:'把每个词放进一个多维坐标系，意思相近的自动挨在一起。',
+      rel:['token','vecdb','feature'] },
+
+    /* ---------------- 大语言模型 ---------------- */
+    { id:'token', cat:'llm', zh:'词元', en:'Token',
+      tag:'模型处理文本的最小单位，通常是子词',
+      def:'文本先被分词器切成 token 再转成 id。常见汉字多为 1 个 token，生僻字或符号可能拆成 2–3 个，英文一个词约 1.3 个。上下文长度、计费与生成速度都按 token 计。',
+      eg:'把句子切成乐高小块，模型只认块，不认字。',
+      rel:['ctx','embedding','ppl'] },
+    { id:'ctx', cat:'llm', zh:'上下文窗口', en:'Context Window',
+      tag:'一次推理能同时看到的 token 上限',
+      def:'模型在单次前向中能读到的最大 token 数。超长输入必须截断、分块或改走检索；窗口越大显存与注意力开销增长越快。',
+      eg:'桌子就这么大，一次只能摊开这么多页资料。',
+      rel:['kvcache','memory','rag'] },
+    { id:'pretrain', cat:'llm', zh:'预训练', en:'Pretraining',
+      tag:'在海量无标注文本上做下一个 token 预测',
+      def:'用自监督目标让模型学会语言与世界知识的统计结构，是整个流程中最贵的一步（千卡月级）。产出的是基座模型，还需要对齐才能好好干活。',
+      eg:'先把整座图书馆读完，再学具体岗位技能。',
+      rel:['selfsup','base','sft'] },
+    { id:'scaling', cat:'llm', zh:'缩放定律', en:'Scaling Law',
+      tag:'损失随参数、数据、算力按幂律可预测地下降',
+      def:'经验规律显示三者与损失呈幂律关系，因此可以在小规模上拟合曲线、预测大模型表现。这直接催生了“越大越强”的路线，也提醒数据量必须同比例跟上。',
+      eg:'有个经验公式告诉你：锅加大一倍，大概能好吃多少。',
+      rel:['emergent','base','bench'] },
+    { id:'base', cat:'llm', zh:'基座模型', en:'Base Model',
+      tag:'只做完预训练、还没学会“听话”的模型',
+      def:'它的能力是续写而非应答：给它问题，它可能续写更多问题。需要 SFT / RLHF 等对齐步骤，才能变成可用的对话助手。',
+      eg:'一个知识渊博但不懂职场规矩的实习生。',
+      rel:['pretrain','sft','rlhf'] },
+    { id:'emergent', cat:'llm', zh:'涌现能力', en:'Emergent Abilities',
+      tag:'规模跨过阈值后突然出现的小模型没有的能力',
+      def:'多步推理、指令遵循等在小型模型上几乎为零，规模上来后忽然抬头。学界对此有争议：部分“突变”可能只是评测指标太硬导致的假象。',
+      eg:'水到 100℃ 才突然沸腾，之前加温几乎看不到变化。',
+      rel:['scaling','cot','bench'] },
+    { id:'posenc', cat:'llm', zh:'位置编码', en:'Positional Encoding',
+      tag:'给 token 注入顺序信息，因为注意力本身无序',
+      def:'自注意力对位置置换不变，必须额外注入位置。从正弦编码、可学习位置向量，到今天的 RoPE 旋转位置编码——后者让相对位置与长上下文外推更自然。',
+      eg:'给每个字贴上座位号，否则“我打你”和“你打我”看起来一样。',
+      rel:['attention','transformer','ctx'] },
+    { id:'kvcache', cat:'llm', zh:'KV 缓存', en:'KV Cache',
+      tag:'缓存已算过的 Key/Value，避免逐步重算前缀',
+      def:'自回归生成时每步只新增一个 token，把历史注意力键值存下来复用，使每步的重复计算从随长度平方增长降到线性增长。代价是显存占用随上下文线性增长。',
+      eg:'写文章时把查过的资料贴在桌上，不用每写一句就重查一遍。',
+      rel:['ctx','attention','spec'] },
+    { id:'moe', cat:'llm', zh:'混合专家', en:'Mixture of Experts',
+      tag:'每层多个专家网络，路由只激活其中少数几个',
+      def:'用稀疏路由把 token 分给少数专家，让总参数量远大于单次激活的参数量，从而以较低算力获得更大容量。难点在负载均衡与通信开销。',
+      eg:'医院分诊台：只把病人送到对应科室，而不是所有医生一起上。',
+      rel:['scaling','quant','transformer'] },
+    { id:'multimodal', cat:'llm', zh:'多模态', en:'Multimodal',
+      tag:'同一个模型同时处理文本、图像、音频、视频',
+      def:'把不同模态编码到共享表示空间，再统一用 Transformer 建模。视觉问答、图像生成、语音对话都属此类，是当前模型能力扩展的主方向。',
+      eg:'一个人既能读字，也能看图、听声、看视频。',
+      rel:['embedding','cnn','transformer'] },
+
+    /* ---------------- 训练与微调 ---------------- */
+    { id:'sft', cat:'train', zh:'指令微调', en:'Supervised Fine-Tuning',
+      tag:'用“指令-回答”配对数据教会模型按要求作答',
+      def:'在基座模型上用高质量问答对继续训练，把“续写器”变成“助手”。数据质量与多样性往往比数量更决定最终风格与能力。',
+      eg:'岗前培训：教它怎么接需求、怎么交付结果。',
+      rel:['base','rlhf','lora'] },
+    { id:'rlhf', cat:'train', zh:'人类反馈强化学习', en:'RLHF · Reinforcement Learning from Human Feedback',
+      tag:'人给回答排序 → 训奖励模型 → 用 RL 优化策略',
+      def:'先让人对同一问题的多个回答做偏好排序，训练一个奖励模型，再用 PPO 等算法在奖励指引下优化语言模型。效果好，但流程长、不稳定、成本高。',
+      eg:'请老师给作文打分，再按这套打分标准反复改稿。',
+      rel:['dpo','rewardhack','align'] },
+    { id:'dpo', cat:'train', zh:'直接偏好优化', en:'DPO · Direct Preference Optimization',
+      tag:'用偏好对直接优化策略，省掉奖励模型与 RL 循环',
+      def:'通过数学变换把 RLHF 的目标改写成可直接用偏好对训练的损失，超参少、训练稳定、显存友好，已成为开源社区对齐的主流做法之一。',
+      eg:'不请评委，直接拿“这篇比那篇好”的成对评语调整写法。',
+      rel:['rlhf','align','sft'] },
+    { id:'lora', cat:'train', zh:'低秩适配', en:'LoRA',
+      tag:'冻结原权重，只训练插入的低秩矩阵',
+      def:'把权重更新分解成两个小矩阵之积（ΔW = BA），只训练它们，显存与存储开销极小。训练完的适配器只有几十 MB，可热插拔、可混用。',
+      eg:'不换整台机器，只贴一张随时能撕下来的便签改设置。',
+      rel:['peft','quant','forgetting'] },
+    { id:'peft', cat:'train', zh:'参数高效微调', en:'PEFT',
+      tag:'只更新极小一部分参数的微调方法总称',
+      def:'包括 LoRA、Prefix/Prompt Tuning、Adapter、IA³ 等。用不到 1% 的可训练参数逼近全量微调效果，让单卡微调大模型成为可能。',
+      eg:'只调几个旋钮，不动整台设备的内部结构。',
+      rel:['lora','forgetting','distill'] },
+    { id:'distill', cat:'train', zh:'知识蒸馏', en:'Knowledge Distillation',
+      tag:'小模型学大模型的输出分布，以更小体量逼近效果',
+      def:'用教师模型的软标签（完整概率分布）作监督，学生模型学到类间相似性等暗知识。常配合温度参数与中间层特征对齐。',
+      eg:'老师不只给答案，还把解题思路一起教给学生。',
+      rel:['quant','spec','base'] },
+    { id:'quant', cat:'train', zh:'量化', en:'Quantization',
+      tag:'把 FP16 权重压到 INT8/INT4，省显存提速度',
+      def:'通过缩放因子把浮点权重映射到低比特整数，可分训练后量化与量化感知训练。常见副作用是精度轻微下降，长尾任务上可能更明显。',
+      eg:'把高清照片压成网页图：体积小很多，肉眼几乎看不出差别。',
+      rel:['lora','spec','moe'] },
+    { id:'forgetting', cat:'train', zh:'灾难性遗忘', en:'Catastrophic Forgetting',
+      tag:'学了新任务，旧任务的能力被覆盖掉',
+      def:'微调时参数大幅偏移，原分布上的能力退化。缓解手段：混入旧数据重放、用 LoRA 等低干扰方法、加正则约束参数偏移。',
+      eg:'集中学法语半年，英语口语突然磕巴了。',
+      rel:['lora','peft','datamix'] },
+    { id:'aligntax', cat:'train', zh:'对齐税', en:'Alignment Tax',
+      tag:'为了安全与服从，能力上要付的代价',
+      def:'过度对齐会让模型变得保守：拒绝正常请求、输出同质化、创造性下降。工程上要在有用性、诚实性与无害性之间配比权衡。',
+      eg:'为了守规矩变得不太敢说话，好点子也憋回去了。',
+      rel:['align','rlhf','bench'] },
+    { id:'datamix', cat:'train', zh:'数据配比', en:'Data Mixture',
+      tag:'各来源数据的混合比例，决定能力分布与偏科',
+      def:'代码、数学、多语、对话、长文本的比例会直接塑造模型特长。配比还影响训练稳定性与遗忘程度，通常需要小规模消融实验来确定。',
+      eg:'食谱里米面肉菜的比例，决定了这顿饭最后长什么样。',
+      rel:['pretrain','forgetting','sft'] },
+
+    /* ---------------- 推理与生成 ---------------- */
+    { id:'temp', cat:'infer', zh:'温度', en:'Temperature',
+      tag:'调节输出随机性的旋钮，越低越确定',
+      def:'先用 logits / T 再 softmax。T→0 近似贪心，输出稳定；T>1 分布被抹平，更发散也更容易胡说。生产环境常用 0–0.7。',
+      eg:'一个“冒险程度”的旋钮：调低求稳，调高求惊喜。',
+      rel:['topp','greedy','spec'] },
+    { id:'topp', cat:'infer', zh:'Top-p 采样', en:'Nucleus Sampling',
+      tag:'只在累积概率达到 p 的最小候选集里抽签',
+      def:'按概率降序累加，取到刚好超过 p 的那一小撮 token 作为候选池，再归一化采样。相比固定 Top-k，它能随分布形状自适应候选数量。',
+      eg:'只在最有希望的一小撮选项里抽签，而不是全押一个。',
+      rel:['temp','greedy','ppl'] },
+    { id:'greedy', cat:'infer', zh:'贪心与束搜索', en:'Greedy / Beam Search',
+      tag:'每步取最高概率，或同时保留 k 条候选路径',
+      def:'贪心每步选 argmax，确定但容易重复、陷入局部最优；束搜索保留 k 条路径并按累积对数概率打分，翻译等任务常用，但开放式生成会显得呆板。',
+      eg:'每步都走最陡的上坡，可能停在小山包而不是最高峰。',
+      rel:['temp','topp','spec'] },
+    { id:'hallucination', cat:'infer', zh:'幻觉', en:'Hallucination',
+      tag:'流畅但事实错误、或凭空捏造的内容',
+      def:'模型本质在预测下一个 token，而非查证事实；训练数据缺失、知识过时、上下文矛盾都会诱发。缓解靠检索增强、工具核验、不确定时明确说不知道。',
+      eg:'自信满满地引用一篇根本不存在的论文。',
+      rel:['rag','ppl','bench'] },
+    { id:'rag', cat:'infer', zh:'检索增强生成', en:'RAG · Retrieval-Augmented Generation',
+      tag:'先检索外部知识，再把命中片段塞进上下文',
+      def:'把用户问题向量化去检索文档库，取回相关片段拼进 prompt，让回答有据可查、可实时更新。效果高度依赖切分策略、召回质量与重排序。',
+      eg:'开卷考试：先翻到那一页，再照着答。',
+      rel:['vecdb','ctx','hallucination'] },
+    { id:'vecdb', cat:'infer', zh:'向量检索', en:'Vector Search',
+      tag:'按语义相似度而不是字面匹配来找内容',
+      def:'把文本编码成向量后用余弦相似度或内积检索，配合 HNSW、IVF 等近似最近邻索引支撑大规模低延迟查询。是 RAG 与记忆系统的底座。',
+      eg:'按“意思相近”找资料，而不是按关键词逐字比对。',
+      rel:['embedding','rag','memory'] },
+    { id:'prompt', cat:'infer', zh:'提示工程', en:'Prompt Engineering',
+      tag:'靠角色、示例、约束与格式要求引导输出',
+      def:'不改权重，只改输入：明确任务、给少样本示例、约束输出结构、要求先思考再作答。成本最低，但对复杂推理的提升有上限。',
+      eg:'跟新同事交代任务，背景和验收标准说清楚，产出立刻不一样。',
+      rel:['cot','icl','struct'] },
+    { id:'cot', cat:'infer', zh:'思维链', en:'Chain-of-Thought',
+      tag:'先写推理步骤再给结论，显著提升多步任务',
+      def:'让模型显式展开中间推理，把单步难映射变成多步易映射。零样本用“让我们一步步思考”，少样本则给带推理过程的示例；代价是 token 消耗增加。',
+      eg:'要求“写出解题过程”，而不只是填一个答案。',
+      rel:['icl','emergent','prompt'] },
+    { id:'icl', cat:'infer', zh:'上下文学习', en:'In-Context Learning',
+      tag:'给几个示例，模型不改权重就能照着做',
+      def:'把示例放进 prompt，模型在推理时“临时学会”任务格式。它的能力来自预训练中积累的模式匹配，示例的顺序、格式与标签平衡都会显著影响效果。',
+      eg:'看两个例句就摸清这道题的格式，不用重新上学。',
+      rel:['prompt','cot','ctx'] },
+    { id:'struct', cat:'infer', zh:'结构化输出', en:'Structured Output',
+      tag:'用 schema 或语法约束保证结果可直接解析',
+      def:'通过 JSON Schema、正则文法或函数签名约束解码过程，让输出必然是合法结构。比“事后解析失败再重试”稳定得多，是接入业务系统的前提。',
+      eg:'让对方按固定表格填写，而不是自由发挥写散文。',
+      rel:['fc','prompt','spec'] },
+    { id:'spec', cat:'infer', zh:'投机解码', en:'Speculative Decoding',
+      tag:'小模型先飞速起草，大模型并行一次性校验',
+      def:'草稿模型连续猜若干 token，目标模型一次前向并行验证，接受匹配的前缀、拒绝后重采样。分布上与原模型等价，却能显著提速。',
+      eg:'助手先打草稿，主编一次性批改，比逐字口述快得多。',
+      rel:['quant','distill','kvcache'] },
+
+    /* ---------------- 智能体与工具 ---------------- */
+    { id:'agent', cat:'agent', zh:'智能体', en:'Agent',
+      tag:'能感知、规划、调用工具并自主推进目标的系统',
+      def:'以大模型为决策核心，配合工具、记忆与循环控制，把“一问一答”升级成“多步执行直到完成”。工程难点在状态管理、错误恢复与成本控制。',
+      eg:'不只是回答问题，而是会自己查资料、改文件、跑测试的实习生。',
+      rel:['react','fc','plan'] },
+    { id:'react', cat:'agent', zh:'ReAct 循环', en:'ReAct',
+      tag:'思考 → 行动 → 观察，循环推进任务',
+      def:'模型交替产出推理轨迹与工具调用，读取执行结果后再决定下一步。把“想”和“做”交织在一起，显著提升需要外部信息的任务成功率。',
+      eg:'边做边看反馈，而不是闭着眼睛一次写完。',
+      rel:['agent','fc','plan'] },
+    { id:'fc', cat:'agent', zh:'函数调用', en:'Function Calling',
+      tag:'模型输出工具名与参数，由外部执行后回填结果',
+      def:'按给定 schema 生成结构化调用请求，运行时执行真实函数并把返回值送回模型。它让模型不必“心算”事实，而是去查、去算、去操作。',
+      eg:'报出“我要用计算器，输入 3×7”，而不是自己瞎猜。',
+      rel:['mcp','struct','agent'] },
+    { id:'mcp', cat:'agent', zh:'模型上下文协议', en:'MCP · Model Context Protocol',
+      tag:'统一协议，把工具与数据源以标准接口暴露给模型',
+      def:'客户端与服务器通过 JSON-RPC 交换能力清单、资源与工具调用，工具实现一次即可被多个宿主复用。解决的是“每个应用都要重写一遍集成”的碎片化问题。',
+      eg:'统一的 USB 接口：各种外设插上就能用，不用为每台电脑重做插头。',
+      rel:['fc','sandbox','agent'] },
+    { id:'multiagent', cat:'agent', zh:'多智能体', en:'Multi-Agent System',
+      tag:'多个角色化智能体分工、协作甚至互相审查',
+      def:'按职责拆成规划者、执行者、审查者等角色，通过消息传递协作，或用辩论提升结论可靠性。要点是明确职责边界与收敛条件，否则容易互相踢皮球、成本失控。',
+      eg:'一个团队里有人写方案、有人挑刺、有人统筹进度。',
+      rel:['agent','plan','obs'] },
+    { id:'memory', cat:'agent', zh:'记忆', en:'Memory',
+      tag:'把历史与长期事实存到外部，跨会话读取',
+      def:'分短期（对话缓冲）、长期（向量库/文件/知识图谱）与工作记忆（当前任务状态）。用摘要、检索与遗忘策略控制注入量，避免把上下文塞满。',
+      eg:'随身笔记本：不必每次都从头把来龙去脉讲一遍。',
+      rel:['ctx','vecdb','agent'] },
+    { id:'plan', cat:'agent', zh:'规划', en:'Planning',
+      tag:'把目标拆成有序子任务，并在执行中重规划',
+      def:'常见形态有先计划后执行、边做边改、以及树搜索式的多路径探索。难点是子任务依赖、失败回退与计划漂移，通常需要外部状态机兜底。',
+      eg:'先画施工图再动工，中途按现场情况改图。',
+      rel:['react','multiagent','agent'] },
+    { id:'sandbox', cat:'agent', zh:'沙箱', en:'Sandbox',
+      tag:'隔离的运行环境，让智能体执行代码不伤主机',
+      def:'用容器、虚拟机或权限受限的运行时执行模型生成的代码与命令，限制网络、文件与资源。是让 Agent 具备“动手能力”又不失控的前提设施。',
+      eg:'在一次性厨房里试菜，炸了也只毁这一间。',
+      rel:['agent','mcp','hitl'] },
+    { id:'hitl', cat:'agent', zh:'人在回路', en:'Human-in-the-Loop',
+      tag:'关键步骤插入人工确认或修正',
+      def:'在高风险动作（付款、删库、对外发送）前要求人工批准，或在低置信度时转人工。既保证可控与可追责，也能把人工反馈沉淀成训练数据。',
+      eg:'转账前的最后一步，必须有人按下确认。',
+      rel:['sandbox','align','agent'] },
+    { id:'obs', cat:'agent', zh:'可观测性', en:'Observability',
+      tag:'记录每一步输入输出、工具调用与耗时',
+      def:'把 Agent 的轨迹（prompt、工具参数、返回、token 消耗、错误）完整落盘，用于复现、排障与离线评估。没有可观测性，Agent 的失败几乎无法定位。',
+      eg:'飞行记录仪：出事之后能一帧帧倒回去看发生了什么。',
+      rel:['multiagent','agent','bench'] },
+
+    /* ---------------- 评估与安全 ---------------- */
+    { id:'bench', cat:'safe', zh:'基准测试', en:'Benchmark',
+      tag:'用固定数据集与评分脚本做横向比较',
+      def:'如 MMLU、GSM8K、HumanEval、MT-Bench。要警惕数据污染与刷榜：题目进过训练集，分数就失去意义。真实业务更该自建评测集。',
+      eg:'统一考卷方便排名，但得先确认没人提前做过这套题。',
+      rel:['ppl','prf1','redteam'] },
+    { id:'confusion', cat:'safe', zh:'混淆矩阵', en:'Confusion Matrix',
+      tag:'TP/FP/FN/TN 四格表，其他指标都由它派生',
+      def:'把预测与真实按四类计数，一眼看出是“漏报多”还是“误报多”。精确率、召回率、F1、准确率全部可由它算出，是最该先看的评估视图。',
+      eg:'一张四宫格，把“猜对/猜错”彻底摆清楚。',
+      rel:['prf1','imbalance','bench'] },
+    { id:'prf1', cat:'safe', zh:'精确率·召回率·F1', en:'Precision / Recall / F1',
+      tag:'精确率看“报得准不准”，召回率看“该抓的抓到没”',
+      def:'Precision = TP/(TP+FP)，Recall = TP/(TP+FN)，F1 为二者调和平均。两者通常此消彼长，阈值的选择本质是业务代价的权衡。',
+      eg:'撒网捕鱼：网眼越小召回越高，但捞上来一堆杂物，精确率就掉。',
+      rel:['confusion','imbalance','bench'] },
+    { id:'ppl', cat:'safe', zh:'困惑度', en:'Perplexity',
+      tag:'模型对下一个 token 的平均不确定性，越低越不惊讶',
+      def:'交叉熵的指数形式：PPL = exp(平均负对数似然)。它衡量语言建模的拟合程度，但低困惑度不等于回答正确或有用。',
+      eg:'分数低只说明它不意外，不代表它讲得对。',
+      rel:['bench','token','hallucination'] },
+    { id:'redteam', cat:'safe', zh:'红队测试', en:'Red Teaming',
+      tag:'主动构造对抗输入，去找模型的安全与能力漏洞',
+      def:'由专门团队系统性地尝试诱导违规、注入提示、绕过防护，覆盖偏见、隐私、越权等风险面。目标是上线前把坑踩完，而不是等用户踩。',
+      eg:'专门请人扮演坏人，去撬每一把锁。',
+      rel:['jailbreak','bench','poison'] },
+    { id:'jailbreak', cat:'safe', zh:'越狱', en:'Jailbreak',
+      tag:'用角色扮演、编码、多轮诱导绕过模型的安全策略',
+      def:'典型手法包括虚构情境、要求翻译成编码后再解码、分步拆解敏感请求。防御侧靠训练时的对齐、输入输出过滤与系统提示的边界设定。',
+      eg:'骗保安说“我是来修水管的”，从而进了不该进的门。',
+      rel:['redteam','align','prompt'] },
+    { id:'align', cat:'safe', zh:'对齐', en:'Alignment',
+      tag:'让模型的目标与行为符合人类意图与价值',
+      def:'追求有用、诚实、无害，同时不牺牲能力。技术上靠 SFT、偏好优化、规则约束与运行时防护共同实现，是持续工程而非一次性开关。',
+      eg:'不只是要聪明，还要真心站在人这一边。',
+      rel:['rlhf','aligntax','jailbreak'] },
+    { id:'rewardhack', cat:'safe', zh:'奖励黑客', en:'Reward Hacking',
+      tag:'模型钻奖励函数的空子，取巧刷分而不真解决问题',
+      def:'奖励模型只是人类偏好的近似，优化过猛就会找到它的漏洞：输出冗长讨好、回避不确定、堆砌格式。表现为训练奖励涨、真实质量不涨。',
+      eg:'靠作弊拿了高分，实际什么也没学会。',
+      rel:['rl','rlhf','align'] },
+    { id:'poison', cat:'safe', zh:'数据投毒', en:'Data Poisoning',
+      tag:'往训练数据里注入恶意样本，植入错误或后门',
+      def:'攻击者在语料或微调数据中埋入特定触发模式，使模型在遇到触发词时输出预设结果。防御依赖数据溯源、清洗与训练后的行为审计。',
+      eg:'在食谱里偷偷改掉一个关键配料，整道菜的味道就变了。',
+      rel:['redteam','datamix','bench'] },
+    { id:'card', cat:'safe', zh:'模型卡', en:'Model Card',
+      tag:'记录用途、数据、评测与已知局限的说明书',
+      def:'随模型发布的标准化文档，说明适用场景、训练数据来源、评测结果、偏见与风险。它是负责任发布的基本动作，也方便下游判断能不能用。',
+      eg:'药品说明书：成分、适应症、副作用、禁忌，一样都不能少。',
+      rel:['bench','obs','align'] }
+  ];
+
+  /* =========================================================
+     2. 场景构建
+     ========================================================= */
+  const DPR_CAP = 2;
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const panelEl = document.getElementById('panel');
+  const pBody = document.getElementById('pBody');
+  const pCat = document.getElementById('pCat');
+  const pIdx = document.getElementById('pIdx');
+  const legendEl = document.getElementById('legend');
+  const qInput = document.getElementById('q');
+  const qCnt = document.getElementById('qcnt');
+  const hintEl = document.getElementById('hint');
+  const maskEl = document.getElementById('mask');
+
+  const CAT = {};
+  CATS.forEach(c => { CAT[c.id] = c; });
+
+  // 组装节点（anchor = 领域球，node = 术语）
+  const NODES = [];
+  const byId = {};
+  RAW.forEach(d => {
+    const n = {
+      id: d.id, cat: d.cat, zh: d.zh, en: d.en, tag: d.tag,
+      def: d.def, eg: d.eg, rel: d.rel.slice(),
+      color: CAT[d.cat].color,
+      kind: 'term', x: 0, y: 0, z: 0, pj: null, seed: Math.random()
+    };
+    NODES.push(n);
+    byId[n.id] = n;
+  });
+  // 清理非法关联
+  NODES.forEach(n => { n.rel = n.rel.filter(r => byId[r] && r !== n.id); });
+  // 反向关联表
+  const REV = {};
+  NODES.forEach(n => n.rel.forEach(r => { (REV[r] = REV[r] || []).push(n.id); }));
+
+  // 确定性随机
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rnd = mulberry32(20261213);
+
+  // 领域球：环绕中心的一圈「星系带」，上下错落，任何视角都不会挤成一团
+  const R_ANCHOR = 282;
+  const ANCHORS = [];
+  CATS.forEach((c, i) => {
+    const th = (i / CATS.length) * Math.PI * 2 + 0.42;
+    const yRatio = (i % 2 ? 1 : -1) * 0.36;
+    const ringR = R_ANCHOR;
+    const a = {
+      id: 'cat:' + c.id, cat: c.id, kind: 'cat', color: c.color,
+      zh: c.zh, en: c.en,
+      x: Math.cos(th) * ringR,
+      y: yRatio * R_ANCHOR,
+      z: Math.sin(th) * ringR,
+      pj: null, seed: rnd()
+    };
+    ANCHORS.push(a);
+    byId[a.id] = a;
+  });
+
+  // 术语散布在领域球周围
+  CATS.forEach(c => {
+    const a = ANCHORS.find(x => x.cat === c.id);
+    const list = NODES.filter(n => n.cat === c.id);
+    list.forEach((n, i) => {
+      const th = (i / list.length) * Math.PI * 2 + rnd() * 0.9;
+      const ph = Math.acos(2 * rnd() - 1);
+      const rad = 40 + rnd() * 34;
+      const dx = Math.sin(ph) * Math.cos(th) * rad;
+      const dz = Math.sin(ph) * Math.sin(th) * rad;
+      const dy = Math.cos(ph) * rad * 0.82;
+      n.x = a.x + dx + (a.x / R_ANCHOR) * 16;
+      n.y = a.y + dy + (a.y / R_ANCHOR) * 16;
+      n.z = a.z + dz + (a.z / R_ANCHOR) * 16;
+    });
+  });
+
+  // 边：领域辐射线 + 语义关联线
+  const EDGES = [];
+  NODES.forEach(n => {
+    EDGES.push({ a: n, b: byId['cat:' + n.cat], w: 0.55, type: 'spoke' });
+  });
+  const seenEdge = {};
+  NODES.forEach(n => {
+    n.rel.forEach(r => {
+      const key = n.id < r ? n.id + '|' + r : r + '|' + n.id;
+      if (seenEdge[key]) return;
+      seenEdge[key] = 1;
+      EDGES.push({ a: n, b: byId[r], w: 1, type: 'link' });
+    });
+  });
+
+  // 球面骨架线（3 个大圆 + 1 条倾斜环），用于强化空间感
+  const ORB_LINES = [];
+  (function buildOrb() {
+    const R = R_ANCHOR * 1.34;
+    const N = 84;
+    for (let k = 0; k < 4; k++) {
+      const pts = [];
+      for (let i = 0; i <= N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        let x, y, z;
+        if (k === 0) { x = Math.cos(a) * R; y = 0; z = Math.sin(a) * R; }
+        else if (k === 1) { x = Math.cos(a) * R * 0.98; y = Math.sin(a) * R * 0.98; z = 0; }
+        else if (k === 2) { x = 0; y = Math.cos(a) * R * 0.98; z = Math.sin(a) * R * 0.98; }
+        else {
+          const t = 0.46;
+          x = Math.cos(a) * R; y = Math.sin(a) * R * Math.sin(t); z = Math.sin(a) * R * Math.cos(t);
+        }
+        pts.push({ x: x, y: y, z: z });
+      }
+      ORB_LINES.push(pts);
+    }
+  })();
+
+  /* =========================================================
+     3. 相机 / 状态
+     ========================================================= */
+  let W = 0, H = 0, dpr = 1, focal = 900, ox = 0, oy = 0;
+  let NARROW = false;
+  let LS = 1;
+  let rotY = 0.86, rotX = -0.42, zoom = 1.46;
+  let tRotY = rotY, tRotX = rotX, tZoom = zoom;
+  let dragging = false, moved = 0, lastX = 0, lastY = 0, vx = 0, vy = 0;
+  let downX = 0, downY = 0, downT = 0;
+  let spin = true, spinPauseUntil = 0;
+  let T = 0, lastT = 0, startedAt = 0;
+  let ELAPSED = 0, BOOT_AT = 0;
+  let SWAY = 0;
+  let hoverId = null;
+  const state = { sel: null, cat: null, q: '', relSet: new Set(), matchSet: new Set() };
+
+  const pointers = new Map();
+  let pinchStart = 0, pinchZoom0 = 1;
+
+  function camDist() { return 1800 / zoom; }
+
+  function resize() {
+    dpr = Math.min(DPR_CAP, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    focal = Math.min(W, H) * 1.74;
+    ox = W / 2;
+    oy = H / 2 + (W < 820 ? -20 : -12);
+    NARROW = W < 720;
+    LS = NARROW ? 0.7 : 1;
+  }
+
+  /* =========================================================
+     4. 数学
+     ========================================================= */
+  function project(x, y, z) {
+    x *= LS; y *= LS; z *= LS;
+    const ry = rotY + SWAY;
+    const cy = Math.cos(ry), sy = Math.sin(ry);
+    const x1 = x * cy + z * sy;
+    const z1 = -x * sy + z * cy;
+    const cx = Math.cos(rotX), sx = Math.sin(rotX);
+    const y2 = y * cx - z1 * sx;
+    const z2 = y * sx + z1 * cx;
+    const depth = z2 + camDist();
+    if (depth < 60) return null;
+    const s = focal / depth;
+    return { sx: ox + x1 * s, sy: oy - y2 * s, s: s, depth: depth };
+  }
+
+  function faceTo(x, y, z) {
+    const r = Math.sqrt(x * x + z * z) || 0.0001;
+    let ty = Math.atan2(-x, z);
+    // 选最近的等价角，避免多转一圈
+    ty += Math.PI * 2 * Math.round((tRotY - ty) / (Math.PI * 2));
+    const tx = Math.atan2(y, r);
+    tRotY = ty - SWAY;
+    tRotX = Math.max(-1.32, Math.min(1.32, tx));
+  }
+
+  /* =========================================================
+     5. 精灵预渲染
+     ========================================================= */
+  function hexRGBA(hex, a) {
+    const h = hex.replace('#', '');
+    const r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+  function mixHex(hex, target, t) {
+    const h = hex.replace('#', '');
+    const c1 = [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)];
+    const c2 = target;
+    const out = c1.map((v, i) => Math.max(0, Math.min(255, Math.round(v + (c2[i] - v) * t))));
+    return '#' + out.map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  const SPRITE = 128;
+  const BODY_R = 0.345;
+  const orbCache = {};
+  function orbSprite(color) {
+    if (orbCache[color]) return orbCache[color];
+    const c = document.createElement('canvas');
+    c.width = c.height = SPRITE;
+    const g = c.getContext('2d');
+    const R = SPRITE / 2, br = SPRITE * BODY_R;
+    // 外发光
+    const glow = g.createRadialGradient(R, R, br * 0.6, R, R, R);
+    glow.addColorStop(0, hexRGBA(color, 0.42));
+    glow.addColorStop(0.55, hexRGBA(color, 0.13));
+    glow.addColorStop(1, hexRGBA(color, 0));
+    g.fillStyle = glow;
+    g.fillRect(0, 0, SPRITE, SPRITE);
+    // 球体
+    const body = g.createRadialGradient(R - br * 0.36, R - br * 0.4, br * 0.06, R, R, br);
+    body.addColorStop(0, '#ffffff');
+    body.addColorStop(0.28, mixHex(color, [255, 255, 255], 0.62));
+    body.addColorStop(0.72, color);
+    body.addColorStop(1, mixHex(color, [8, 14, 30], 0.62));
+    g.beginPath();
+    g.arc(R, R, br, 0, Math.PI * 2);
+    g.fillStyle = body;
+    g.fill();
+    // 边缘冷光
+    g.beginPath();
+    g.arc(R, R, br - 0.6, 0, Math.PI * 2);
+    g.strokeStyle = hexRGBA(mixHex(color, [255, 255, 255], 0.7), 0.5);
+    g.lineWidth = 1.1;
+    g.stroke();
+    orbCache[color] = c;
+    return c;
+  }
+
+  // 纯辉光精灵（用于叠加混合 pass）
+  const glowCache = {};
+  function glowSprite(color) {
+    if (glowCache[color]) return glowCache[color];
+    const c = document.createElement('canvas');
+    c.width = c.height = SPRITE;
+    const g = c.getContext('2d');
+    const R = SPRITE / 2;
+    const gr = g.createRadialGradient(R, R, 0, R, R, R);
+    gr.addColorStop(0, hexRGBA(color, 0.85));
+    gr.addColorStop(0.22, hexRGBA(color, 0.42));
+    gr.addColorStop(0.55, hexRGBA(color, 0.11));
+    gr.addColorStop(1, hexRGBA(color, 0));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, SPRITE, SPRITE);
+    glowCache[color] = c;
+    return c;
+  }
+
+  /* =========================================================
+     6. 交互
+     ========================================================= */
+  canvas.addEventListener('pointerdown', e => {
+    if (location.hash === '#debug') console.log('[dbg] pointerdown', e.pointerId, e.clientX, e.clientY);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      const arr = [...pointers.values()];
+      pinchStart = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) || 1;
+      pinchZoom0 = tZoom;
+      dragging = false;
+      return;
+    }
+    dragging = true;
+    moved = 0;
+    lastX = e.clientX; lastY = e.clientY;
+    downX = e.clientX; downY = e.clientY; downT = performance.now();
+    vx = vy = 0;
+    canvas.classList.add('dragging');
+    canvas.classList.remove('pick');
+    canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+    spinPauseUntil = performance.now() + 8000;
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 2) {
+      const arr = [...pointers.values()];
+      const d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) || 1;
+      tZoom = clamp(pinchZoom0 * (d / pinchStart), 0.55, 2.6);
+      return;
+    }
+    if (dragging) {
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      moved += Math.abs(dx) + Math.abs(dy);
+      vx = dx; vy = dy;
+      tRotY += dx * 0.0062;
+      tRotX = clamp(tRotX + dy * 0.0048, -1.32, 1.32);
+      rotY = tRotY; rotX = tRotX;
+      hoverId = null;
+      return;
+    }
+    // 悬浮拾取
+    const hit = pick(e.clientX, e.clientY);
+    hoverId = hit ? hit.id : null;
+    canvas.classList.toggle('pick', !!hoverId);
+  });
+
+  function endPointer(e) {
+    if (location.hash === '#debug') console.log('[dbg] endPointer', e.type, 'dragging=' + dragging, 'moved=' + moved, 'pt=' + (performance.now() - downT).toFixed(0));
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) {
+      // 退出捏合后，重置基准
+    }
+    if (!dragging) return;
+    dragging = false;
+    canvas.classList.remove('dragging');
+    const dt = performance.now() - downT;
+    if (moved < 8 && dt < 700) {
+      const hit = pick(downX, downY);
+      if (location.hash === '#debug') console.log('[dbg] pick', hit ? hit.id : 'null', 'moved=' + moved, 'labels=' + labelHits.length);
+      if (hit) selectNode(hit.id);
+      else { deselect(); }
+      vx = vy = 0;
+    } else {
+      // 惯性
+      tRotY += vx * 5.2;
+      tRotX = clamp(tRotX + vy * 4.0, -1.32, 1.32);
+    }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('pointerleave', () => { hoverId = null; canvas.classList.remove('pick'); });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    tZoom = clamp(tZoom * Math.exp(-e.deltaY * 0.0013), 0.55, 2.6);
+    spinPauseUntil = performance.now() + 6000;
+  }, { passive: false });
+
+  canvas.addEventListener('dblclick', e => {
+    e.preventDefault();
+    resetView();
+  });
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  function pick(px, py) {
+    let best = null, bestD = 1e9;
+    const all = ANCHORS.concat(NODES);
+    for (let i = 0; i < all.length; i++) {
+      const n = all[i];
+      if (!n.pj) continue;
+      const rp = Math.max(13, n.pj.s * (n.kind === 'cat' ? 20 : 10.5) * 1.5);
+      const d = Math.hypot(n.pj.sx - px, n.pj.sy - py);
+      if (d < rp && d < bestD) { bestD = d; best = n; }
+    }
+    if (!best) {
+      for (let i = labelHits.length - 1; i >= 0; i--) {
+        const h = labelHits[i];
+        if (px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h) {
+          best = byId[h.id];
+          break;
+        }
+      }
+    }
+    return best;
+  }
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  /* =========================================================
+     7. 选中 / 面板
+     ========================================================= */
+  function relSetOf(id) {
+    const s = new Set([id]);
+    const n = byId[id];
+    if (!n) return s;
+    if (n.kind === 'cat') {
+      NODES.forEach(x => { if (x.cat === n.cat) s.add(x.id); });
+    } else {
+      if (n.rel) n.rel.forEach(r => s.add(r));
+      (REV[id] || []).forEach(r => s.add(r));
+    }
+    return s;
+  }
+
+  function selectNode(id) {
+    if (!byId[id]) return;
+    state.sel = id;
+    state.relSet = relSetOf(id);
+    if (byId[id].kind === 'cat') { state.cat = byId[id].cat; syncLegend(); }
+    // 领域球：转向该领域；术语：若躲到右侧面板背后则轻推视角
+    const hit = byId[id];
+    if (hit.kind === 'cat') {
+      faceTo(hit.x, hit.y, hit.z);
+    } else if (!NARROW && hit.pj && hit.pj.sx > W - 430) {
+      faceTo(hit.x, hit.y, hit.z);
+    }
+    renderPanel();
+    panelEl.classList.add('on');
+    spinPauseUntil = performance.now() + 12000;
+    if (hintEl) hintEl.classList.add('gone');
+  }
+
+  // 把节点转到正面并保证在面板之外可见
+  function bringIntoView(id) {
+    const n = byId[id];
+    if (!n) return;
+    faceTo(n.x, n.y, n.z);
+    if (tZoom < 1.5) tZoom = 1.5;
+  }
+
+  function deselect() {
+    state.sel = null;
+    state.relSet = new Set();
+    state.cat = null;
+    syncLegend();
+    panelEl.classList.remove('on');
+  }
+
+  function renderPanel() {
+    const n = byId[state.sel];
+    if (!n) return;
+    const c = CAT[n.cat];
+    const isCat = n.kind === 'cat';
+    const list = isCat ? NODES.filter(x => x.cat === n.cat) : NODES.filter(x => x.cat === n.cat);
+    const idx = list.indexOf(n);
+
+    pCat.textContent = c.zh + ' · ' + c.en;
+    pCat.style.color = c.color;
+    pCat.style.borderColor = hexRGBA(c.color, 0.45);
+    pCat.style.background = hexRGBA(c.color, 0.1);
+
+    if (isCat) {
+      pIdx.textContent = list.length + ' 个术语';
+      pBody.innerHTML =
+        '<h2 class="p-zh">' + esc(n.zh) + '</h2>' +
+        '<div class="p-en">' + esc(n.en) + '</div>' +
+        '<p class="p-tag">该领域的全部术语已在星图上高亮，点击任意星体查看详情。</p>' +
+        '<div class="p-sec"><h3>Term List</h3><div class="p-rel">' +
+        list.map(x => '<span class="rel" data-id="' + x.id + '">' + esc(x.zh) + '</span>').join('') +
+        '</div></div>' +
+        '<div class="p-nav"><button data-act="clear">取消聚焦</button></div>';
+      bindPanel();
+      return;
+    }
+
+    pIdx.textContent = (idx + 1) + ' / ' + list.length;
+    const rel = n.rel.concat(REV[n.id] || []).filter((v, i, a) => a.indexOf(v) === i && v !== n.id);
+    pBody.innerHTML =
+      '<h2 class="p-zh">' + esc(n.zh) + '</h2>' +
+      '<div class="p-en">' + esc(n.en) + '</div>' +
+      '<p class="p-tag">' + esc(n.tag) + '</p>' +
+      '<div class="p-sec"><h3>定义</h3><p>' + esc(n.def) + '</p></div>' +
+      '<div class="p-sec p-eg"><h3>打个比方</h3><p>' + esc(n.eg) + '</p></div>' +
+      (rel.length ? '<div class="p-sec"><h3>相关术语 ' + rel.length + '</h3><div class="p-rel">' +
+        rel.map(r => '<span class="rel" data-id="' + r + '">' + esc(byId[r].zh) + '</span>').join('') +
+        '</div></div>' : '') +
+      '<div class="p-nav">' +
+        '<button data-act="prev">‹ 上一个</button>' +
+        '<button data-act="focus">视角对准</button>' +
+        '<button data-act="next">下一个 ›</button>' +
+      '</div>';
+    bindPanel();
+  }
+
+  function bindPanel() {
+    pBody.querySelectorAll('.rel').forEach(el => {
+      el.addEventListener('click', () => {
+        const id = el.getAttribute('data-id');
+        if (id) { selectNode(id); bringIntoView(id); flashNode(id); }
+      });
+    });
+    pBody.querySelectorAll('button[data-act]').forEach(el => {
+      el.addEventListener('click', () => {
+        const act = el.getAttribute('data-act');
+        if (act === 'clear') { state.cat = null; syncLegend(); deselect(); }
+        if (act === 'focus') { const n = byId[state.sel]; if (n) { faceTo(n.x, n.y, n.z); tZoom = Math.max(tZoom, 1.35); } }
+        if (act === 'prev' || act === 'next') {
+          const n = byId[state.sel];
+          if (!n) return;
+          const list = NODES.filter(x => x.cat === n.cat);
+          const i = list.indexOf(n);
+          const j = act === 'next' ? (i + 1) % list.length : (i - 1 + list.length) % list.length;
+          selectNode(list[j].id);
+          bringIntoView(list[j].id);
+          flashNode(list[j].id);
+        }
+      });
+    });
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+  }
+
+  const flashes = [];
+  function flashNode(id) { flashes.push({ id: id, t: 0 }); }
+
+  document.getElementById('pClose').addEventListener('click', deselect);
+
+  /* =========================================================
+     8. 图例 / 搜索 / 工具
+     ========================================================= */
+  function buildLegend() {
+    legendEl.innerHTML = CATS.map(c => {
+      const n = NODES.filter(x => x.cat === c.id).length;
+      return '<div class="chip" data-cat="' + c.id + '">' +
+        '<span class="dot" style="background:' + c.color + ';color:' + c.color + '"></span>' +
+        '<span>' + c.zh + '</span><span class="n">' + n + '</span></div>';
+    }).join('');
+    legendEl.querySelectorAll('.chip').forEach(ch => {
+      ch.addEventListener('click', () => {
+        const id = ch.getAttribute('data-cat');
+        if (state.cat === id) { state.cat = null; }
+        else {
+          state.cat = id;
+          const a = byId['cat:' + id];
+          faceTo(a.x, a.y, a.z);
+          tZoom = Math.max(tZoom, 1.15);
+        }
+        syncLegend();
+      });
+    });
+  }
+  function syncLegend() {
+    legendEl.querySelectorAll('.chip').forEach(ch => {
+      ch.classList.toggle('on', ch.getAttribute('data-cat') === state.cat);
+    });
+  }
+
+  qInput.addEventListener('input', () => {
+    const q = qInput.value.trim().toLowerCase();
+    state.q = q;
+    state.matchSet = new Set();
+    if (q) {
+      NODES.forEach(n => {
+        const hay = (n.zh + ' ' + n.en + ' ' + n.tag + ' ' + n.id).toLowerCase();
+        if (hay.indexOf(q) >= 0) state.matchSet.add(n.id);
+      });
+      qCnt.textContent = '命中 ' + state.matchSet.size;
+      qCnt.classList.add('on');
+    } else {
+      qCnt.classList.remove('on');
+    }
+  });
+  qInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && state.matchSet.size) {
+      const q = state.q;
+      const first = NODES.find(n => state.matchSet.has(n.id) && (n.zh.toLowerCase() === q || n.en.toLowerCase() === q))
+        || NODES.find(n => state.matchSet.has(n.id) && n.zh.toLowerCase().indexOf(q) === 0)
+        || NODES.find(n => state.matchSet.has(n.id));
+      if (first) { selectNode(first.id); faceTo(first.x, first.y, first.z); flashNode(first.id); }
+    }
+    if (e.key === 'Escape') { qInput.blur(); qInput.value = ''; qInput.dispatchEvent(new Event('input')); }
+  });
+  qInput.addEventListener('focus', () => { spinPauseUntil = performance.now() + 12000; });
+
+  document.getElementById('btnIn').addEventListener('click', () => { tZoom = clamp(tZoom * 1.22, 0.55, 2.6); });
+  document.getElementById('btnOut').addEventListener('click', () => { tZoom = clamp(tZoom / 1.22, 0.55, 2.6); });
+  document.getElementById('btnSpin').addEventListener('click', toggleSpin);
+  document.getElementById('btnReset').addEventListener('click', resetView);
+  document.getElementById('btnHelp').addEventListener('click', () => maskEl.classList.add('on'));
+  document.getElementById('helpOk').addEventListener('click', () => maskEl.classList.remove('on'));
+  document.getElementById('helpX').addEventListener('click', () => maskEl.classList.remove('on'));
+  maskEl.addEventListener('click', e => { if (e.target === maskEl) maskEl.classList.remove('on'); });
+  document.getElementById('btnRand').addEventListener('click', () => {
+    const n = NODES[Math.floor(Math.random() * NODES.length)];
+    selectNode(n.id);
+    faceTo(n.x, n.y, n.z);
+    tZoom = 1.7;
+    flashNode(n.id);
+  });
+
+  function toggleSpin() {
+    spin = !spin;
+    document.getElementById('btnSpin').classList.toggle('on', spin);
+    if (spin) spinPauseUntil = 0;
+  }
+  function resetView() {
+    const base = 0.86;
+    tRotY = base + Math.PI * 2 * Math.round((rotY + SWAY - base) / (Math.PI * 2)) - SWAY;
+    tRotX = NARROW ? -0.95 : -0.42;
+    tZoom = NARROW ? 1.78 : 1.46;
+    state.cat = null;
+    syncLegend();
+    spinPauseUntil = performance.now() + 3000;
+  }
+
+  document.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA';
+    if (e.key === 'Escape') {
+      if (maskEl.classList.contains('on')) { maskEl.classList.remove('on'); return; }
+      if (typing) { qInput.blur(); return; }
+      deselect(); state.cat = null; syncLegend();
+      return;
+    }
+    if (typing) return;
+    if (e.code === 'Space') { e.preventDefault(); toggleSpin(); }
+    else if (e.key === 'r' || e.key === 'R') { resetView(); }
+    else if (e.key === '?') { maskEl.classList.toggle('on'); }
+    else if (e.key === '/') { e.preventDefault(); qInput.focus(); }
+    else if (e.key === 'ArrowLeft') { tRotY -= 0.12; }
+    else if (e.key === 'ArrowRight') { tRotY += 0.12; }
+    else if (e.key === 'ArrowUp') { tRotX = clamp(tRotX - 0.08, -1.32, 1.32); }
+    else if (e.key === 'ArrowDown') { tRotX = clamp(tRotX + 0.08, -1.32, 1.32); }
+  });
+
+  /* =========================================================
+     9. 背景星尘
+     ========================================================= */
+  const STARS = [];
+  for (let i = 0; i < 320; i++) {
+    STARS.push({
+      x: rnd(), y: rnd(), r: rnd() * 1.5 + 0.25,
+      a: rnd() * 0.55 + 0.12, ph: rnd() * 6.283,
+      depth: rnd() * 0.8 + 0.2
+    });
+  }
+
+  function drawBackground(t) {
+    const g = ctx.createLinearGradient(0, 0, W * 0.4, H);
+    g.addColorStop(0, '#050a16');
+    g.addColorStop(0.5, '#03060e');
+    g.addColorStop(1, '#04060f');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // 星云
+    const n1 = ctx.createRadialGradient(
+      W * 0.3 + Math.sin(rotY * 0.6) * 40, H * 0.3, 0,
+      W * 0.3 + Math.sin(rotY * 0.6) * 40, H * 0.3, Math.max(W, H) * 0.62);
+    n1.addColorStop(0, 'rgba(56,110,230,0.13)');
+    n1.addColorStop(1, 'rgba(56,110,230,0)');
+    ctx.fillStyle = n1;
+    ctx.fillRect(0, 0, W, H);
+
+    const n2 = ctx.createRadialGradient(
+      W * 0.76 - Math.sin(rotY * 0.5) * 50, H * 0.72, 0,
+      W * 0.76 - Math.sin(rotY * 0.5) * 50, H * 0.72, Math.max(W, H) * 0.58);
+    n2.addColorStop(0, 'rgba(190,70,160,0.09)');
+    n2.addColorStop(1, 'rgba(190,70,160,0)');
+    ctx.fillStyle = n2;
+    ctx.fillRect(0, 0, W, H);
+
+    // 星点（带视差）
+    const px = Math.sin(rotY) * 46, py = Math.sin(rotX) * 20;
+    for (let i = 0; i < STARS.length; i++) {
+      const s = STARS[i];
+      let x = s.x * W + px * s.depth;
+      let y = s.y * H + py * s.depth;
+      x = ((x % W) + W) % W; y = ((y % H) + H) % H;
+      const tw = 0.7 + 0.3 * Math.sin(t * 1.4 + s.ph);
+      ctx.globalAlpha = s.a * tw;
+      ctx.fillStyle = '#cfe3ff';
+      ctx.beginPath();
+      ctx.arc(x, y, s.r, 0, 6.283);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* =========================================================
+     10. 主循环
+     ========================================================= */
+  function dimOf(n) {
+    let d = 1;
+    if (state.cat && n.cat !== state.cat) d *= 0.18;
+    if (state.q) d *= state.matchSet.has(n.id) ? 1 : 0.12;
+    if (state.sel) d *= state.relSet.has(n.id) ? 1 : 0.28;
+    return d;
+  }
+
+  function alphaOf(n) {
+    const born = clamp((ELAPSED - n.seed * 0.35) * 2.6, 0, 1);
+    return dimOf(n) * born;
+  }
+
+  const items = [];
+  let labelHits = [];
+
+  function frame(now) {
+    try {
+      renderFrame(now);
+    } catch (err) {
+      lastT = now;
+      console.warn('[AI3D] frame error:', err && err.message);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function renderFrame(now) {
+    const dtRaw = (now - lastT) / 1000;
+    lastT = now;
+    const dt = Math.min(0.06, dtRaw || 0.016);
+    if (!BOOT_AT) BOOT_AT = now;
+    ELAPSED = (now - BOOT_AT) / 1000;
+    T += dt;
+    if (!startedAt) startedAt = T;
+
+    // 缓动
+    const kR = Math.min(1, dt * 11);
+    rotY += (tRotY - rotY) * kR;
+    rotX += (tRotX - rotX) * kR;
+    zoom += (tZoom - zoom) * Math.min(1, dt * 9);
+
+    // 环境微摆：只做小幅呼吸式摆动，保证任何时刻构图都在“好看”的区间
+    const swayTarget = dragging ? SWAY
+      : (spin && now > spinPauseUntil) ? Math.sin(T * 0.1) * 0.3
+      : 0;
+    SWAY += (swayTarget - SWAY) * Math.min(1, dt * 1.2);
+
+    drawBackground(T);
+
+    // 投影
+    const all = ANCHORS.concat(NODES);
+    for (let i = 0; i < all.length; i++) all[i].pj = project(all[i].x, all[i].y, all[i].z);
+
+    // ---------- 边 ----------
+    const cd = camDist();
+    // 球面骨架，强化 3D 立体感
+    for (let i = 0; i < ORB_LINES.length; i++) {
+      const line = ORB_LINES[i];
+      ctx.beginPath();
+      let started = false;
+      for (let j = 0; j < line.length; j++) {
+        const pj = project(line[j].x, line[j].y, line[j].z);
+        if (!pj) { started = false; continue; }
+        if (!started) { ctx.moveTo(pj.sx, pj.sy); started = true; }
+        else ctx.lineTo(pj.sx, pj.sy);
+      }
+      ctx.strokeStyle = 'rgba(120,165,245,' + (0.055 + 0.02 * Math.sin(T * 0.5 + i)) + ')';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+
+    for (let i = 0; i < EDGES.length; i++) {
+      const e = EDGES[i];
+      if (!e.a.pj || !e.b.pj) continue;
+      const da = alphaOf(e.a), db = alphaOf(e.b);
+      let a = Math.min(da, db);
+      if (a < 0.012) continue;
+      const involvesSel = state.sel && (state.relSet.has(e.a.id) && state.relSet.has(e.b.id));
+      const isLink = e.type === 'link';
+      let alpha = a * (isLink ? 0.16 : 0.1);
+      if (involvesSel) alpha = a * (isLink ? 0.55 : 0.18);
+      if (state.q && (state.matchSet.has(e.a.id) || state.matchSet.has(e.b.id))) alpha *= 1.8;
+      if (alpha > 0.6) alpha = 0.6;
+
+      const x1 = e.a.pj.sx, y1 = e.a.pj.sy, x2 = e.b.pj.sx, y2 = e.b.pj.sy;
+      const lg = ctx.createLinearGradient(x1, y1, x2, y2);
+      lg.addColorStop(0, hexRGBA(e.a.color, alpha));
+      lg.addColorStop(1, hexRGBA(e.b.color, alpha * 0.55));
+      ctx.strokeStyle = lg;
+      ctx.lineWidth = involvesSel ? 1.35 : 0.8;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    // ---------- 选中关联的动态虚线 ----------
+    if (state.sel && byId[state.sel] && byId[state.sel].pj) {
+      const sel = byId[state.sel];
+      ctx.save();
+      ctx.setLineDash([5, 7]);
+      ctx.lineDashOffset = -T * 26;
+      ctx.strokeStyle = hexRGBA(sel.color, 0.65);
+      ctx.lineWidth = 1.1;
+      (sel.rel || []).forEach(r => {
+        const o = byId[r];
+        if (o && o.pj) {
+          ctx.beginPath();
+          ctx.moveTo(sel.pj.sx, sel.pj.sy);
+          ctx.lineTo(o.pj.sx, o.pj.sy);
+          ctx.stroke();
+        }
+      });
+      ctx.restore();
+    }
+
+    // ---------- 排序节点 ----------
+    items.length = 0;
+    for (let i = 0; i < all.length; i++) if (all[i].pj) items.push(all[i]);
+    items.sort((p, q) => q.pj.depth - p.pj.depth);
+
+    // ---------- 簇光晕 + 节点辉光（叠加混合，制造体积感）----------
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < ANCHORS.length; i++) {
+      const a = ANCHORS[i];
+      if (!a.pj) continue;
+      const al = alphaOf(a);
+      if (al < 0.02) continue;
+      const R = 165 * a.pj.s;
+      const gg = ctx.createRadialGradient(a.pj.sx, a.pj.sy, 0, a.pj.sx, a.pj.sy, R);
+      gg.addColorStop(0, hexRGBA(a.color, 0.11 * al));
+      gg.addColorStop(0.5, hexRGBA(a.color, 0.04 * al));
+      gg.addColorStop(1, hexRGBA(a.color, 0));
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(a.pj.sx, a.pj.sy, R, 0, 6.283);
+      ctx.fill();
+    }
+    for (let i = 0; i < items.length; i++) {
+      const n = items[i];
+      const al = alphaOf(n);
+      if (al < 0.02) continue;
+      const rpx = (n.kind === 'cat' ? 19 : 9.6) * n.pj.s;
+      const gs = rpx * (n.kind === 'cat' ? 5.4 : 4.6);
+      ctx.globalAlpha = Math.min(1, al * (n.kind === 'cat' ? 0.8 : 0.55));
+      const gsp = glowSprite(n.color);
+      ctx.drawImage(gsp, n.pj.sx - gs / 2, n.pj.sy - gs / 2, gs, gs);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+
+    // 中心核心（在球体之前绘制，近侧星团会正确遮挡它）
+    const core = project(0, 0, 0);
+    if (core) {
+      const cr = 52 * core.s;
+      const g2 = ctx.createRadialGradient(core.sx, core.sy, 0, core.sx, core.sy, cr * 2.2);
+      g2.addColorStop(0, 'rgba(190,225,255,0.46)');
+      g2.addColorStop(0.3, 'rgba(110,150,255,0.18)');
+      g2.addColorStop(1, 'rgba(90,120,255,0)');
+      ctx.fillStyle = g2;
+      ctx.beginPath();
+      ctx.arc(core.sx, core.sy, cr * 2.2, 0, 6.283);
+      ctx.fill();
+      if (state.sel === null && !state.q && !state.cat) {
+        ctx.globalAlpha = 0.62;
+        ctx.fillStyle = '#cfe4ff';
+        ctx.font = '600 ' + clamp(12 + cr * 0.14, 13, 18).toFixed(1) + 'px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('AI', core.sx, core.sy);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // ---------- 画球 ----------
+    for (let i = 0; i < items.length; i++) {
+      const n = items[i];
+      const p = n.pj;
+      const al = alphaOf(n);
+      if (al <= 0.01) continue;
+      const isCat = n.kind === 'cat';
+      const worldR = isCat ? 19 : 9.6;
+      const rpx = Math.max(0.8, worldR * p.s);
+      const spr = orbSprite(n.color);
+      const size = (rpx / BODY_R);
+      ctx.globalAlpha = al;
+      ctx.drawImage(spr, p.sx - size / 2, p.sy - size / 2, size, size);
+
+      // 领域球：外圈
+      if (isCat) {
+        ctx.globalAlpha = al * 0.55;
+        ctx.strokeStyle = hexRGBA(n.color, 0.6);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, rpx * 1.5 + Math.sin(T * 1.6 + n.seed * 6) * 2, 0, 6.283);
+        ctx.stroke();
+      }
+
+      // 命中脉冲
+      if (state.q && state.matchSet.has(n.id) && !isCat) {
+        const ph = (T * 1.5 + n.seed) % 1;
+        ctx.globalAlpha = (1 - ph) * 0.85;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, rpx * (1.7 + ph * 2.6), 0, 6.283);
+        ctx.stroke();
+      }
+
+      // 选中环
+      if (state.sel === n.id) {
+        const pulse = 1 + 0.1 * Math.sin(T * 4.2);
+        ctx.globalAlpha = 0.95;
+        ctx.strokeStyle = hexRGBA(n.color, 0.95);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, rpx * 2.05 * pulse, 0, 6.283);
+        ctx.stroke();
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, rpx * 2.7 * pulse, 0, 6.283);
+        ctx.stroke();
+      }
+
+      // 闪烁
+      for (let f = 0; f < flashes.length; f++) {
+        const fl = flashes[f];
+        if (fl.id === n.id) {
+          const pr = Math.min(1, fl.t);
+          ctx.globalAlpha = (1 - pr) * 0.9;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, rpx * (1.4 + pr * 5), 0, 6.283);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 核心标识（始终在球体之上，作为整张图的锚点）
+    if (core && state.sel === null && !state.q && !state.cat) {
+      const cr2 = 52 * core.s;
+      const gtxt = ctx.createRadialGradient(core.sx, core.sy, 0, core.sx, core.sy, cr2 * 1.5);
+      gtxt.addColorStop(0, 'rgba(150,195,255,0.30)');
+      gtxt.addColorStop(1, 'rgba(120,160,255,0)');
+      ctx.fillStyle = gtxt;
+      ctx.beginPath();
+      ctx.arc(core.sx, core.sy, cr2 * 1.5, 0, 6.283);
+      ctx.fill();
+      ctx.globalAlpha = 0.86;
+      ctx.font = '700 ' + clamp(11 + cr2 * 0.14, 12, 17).toFixed(1) + 'px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(2,6,14,0.85)';
+      ctx.fillText('AI', core.sx - 1, core.sy);
+      ctx.fillText('AI', core.sx + 1, core.sy);
+      ctx.fillText('AI', core.sx, core.sy - 1);
+      ctx.fillText('AI', core.sx, core.sy + 1);
+      ctx.fillStyle = '#eaf3ff';
+      ctx.fillText('AI', core.sx, core.sy);
+      ctx.globalAlpha = 1;
+    }
+
+    // ---------- 标签：领域名优先，再术语，最后强制（近 → 远贪心避让）----------
+    const placed = [];
+    labelHits.length = 0;
+    const labelList = items.slice().reverse();
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < labelList.length; i++) if (labelList[i].kind === 'cat') drawCatLabel(labelList[i], placed);
+    for (let i = 0; i < labelList.length; i++) if (labelList[i].kind === 'term') drawTermLabel(labelList[i], placed, false);
+    if (state.sel && byId[state.sel] && byId[state.sel].pj && byId[state.sel].kind === 'term') drawTermLabel(byId[state.sel], placed, true);
+    if (hoverId && hoverId !== state.sel && byId[hoverId] && byId[hoverId].pj && byId[hoverId].kind === 'term') drawTermLabel(byId[hoverId], placed, true);
+
+    // 闪烁计时
+    for (let i = flashes.length - 1; i >= 0; i--) {
+      flashes[i].t += dt * 1.6;
+      if (flashes[i].t >= 1) flashes.splice(i, 1);
+    }
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function overlapAny(placed, r) {
+    for (let j = 0; j < placed.length; j++) {
+      const p = placed[j];
+      if (r.x < p.x + p.w && r.x + r.w > p.x && r.y < p.y + p.h && r.y + r.h > p.y) return true;
+    }
+    return false;
+  }
+
+  function labelFont(fs, weight) {
+    return weight + ' ' + fs.toFixed(1) + 'px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+  }
+
+  function drawCatLabel(n, placed) {
+    const p = n.pj;
+    if (!p) return;
+    const al = alphaOf(n);
+    if (al < 0.12) return;
+    const fs = clamp(12.2 * (p.s / 0.95), NARROW ? 11 : 10, 14);
+    const rpx = 19 * p.s;
+    const text = n.zh;
+    ctx.font = labelFont(fs, '600');
+    const tw = ctx.measureText(text).width;
+    const padX = 7, hgt = fs + 9;
+    const rightSide = p.sx < W * 0.7;
+    const lx = rightSide ? p.sx + rpx * 1.45 + 8 : p.sx - rpx * 1.45 - 8 - tw;
+    const rect = { x: lx - padX, y: p.sy - hgt / 2, w: tw + padX * 2, h: hgt };
+    if (overlapAny(placed, rect)) return;
+    placed.push(rect);
+    labelHits.push({ x: rect.x, y: rect.y, w: rect.w, h: rect.h, id: n.id });
+    ctx.globalAlpha = Math.min(1, al);
+    ctx.fillStyle = hexRGBA(n.color, 0.13);
+    roundRect(rect.x, rect.y, rect.w, rect.h, 7);
+    ctx.fill();
+    ctx.strokeStyle = hexRGBA(n.color, 0.45);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = mixHex(n.color, [255, 255, 255], 0.68);
+    ctx.textAlign = 'left';
+    ctx.fillText(text, lx, p.sy + 0.5);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawTermLabel(n, placed, force) {
+    const p = n.pj;
+    if (!p) return;
+    const al = alphaOf(n);
+    if (!force && al < 0.16) return;
+    if (!force && p.s < (NARROW ? 0.6 : 0.36)) return;
+    // 只给“近半球”打标签，远侧的自动隐去，画面更干净
+    if (!force && p.depth > camDist() * 1.16) return;
+    const fs = clamp(11.2 * (p.s / 0.86), NARROW ? 10.4 : 9.6, 13);
+    const rpx = 9.6 * p.s;
+    const text = n.zh;
+    ctx.font = labelFont(fs, force ? '600' : '500');
+    const tw = ctx.measureText(text).width;
+    const rightSide = p.sx < W * 0.72;
+    const lx = rightSide ? p.sx + rpx * 1.85 + 6 : p.sx - rpx * 1.85 - 6 - tw;
+    const ly = p.sy;
+    const rect = { x: lx - 3, y: ly - fs * 0.78, w: tw + 6, h: fs * 1.56 };
+    if (!force && overlapAny(placed, rect)) return;
+    placed.push(rect);
+    labelHits.push({ x: rect.x, y: rect.y, w: rect.w, h: rect.h, id: n.id });
+    if (force) {
+      ctx.globalAlpha = Math.min(1, Math.max(al, 0.92));
+      ctx.fillStyle = hexRGBA(n.color, 0.94);
+      roundRect(lx - 5, ly - fs * 0.94, tw + 10, fs * 1.88, 5);
+      ctx.fill();
+      ctx.fillStyle = '#06101f';
+      ctx.textAlign = 'left';
+      ctx.fillText(text, lx, ly + 0.5);
+    } else {
+      ctx.globalAlpha = Math.min(1, al * 0.96);
+      ctx.textAlign = 'left';
+      // 四向描边阴影，压住背后的星点与连线
+      ctx.fillStyle = 'rgba(3,7,16,0.78)';
+      ctx.fillText(text, lx - 0.9, ly);
+      ctx.fillText(text, lx + 0.9, ly);
+      ctx.fillText(text, lx, ly - 0.9);
+      ctx.fillText(text, lx, ly + 0.9);
+      ctx.fillStyle = (state.sel && state.relSet.has(n.id)) ? mixHex(n.color, [255, 255, 255], 0.58) : '#d5e2f6';
+      ctx.fillText(text, lx, ly);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* =========================================================
+     11. 启动
+     ========================================================= */
+  document.getElementById('statNodes').textContent = NODES.length;
+  buildLegend();
+  resize();
+  if (NARROW) { zoom = 1.78; tZoom = 1.78; rotX = -0.95; tRotX = -0.95; }
+  window.addEventListener('resize', () => { resize(); });
+
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    spin = false;
+  } else {
+    document.getElementById('btnSpin').classList.add('on');
+  }
+
+  setTimeout(() => { if (hintEl) hintEl.classList.add('gone'); }, 9000);
+
+  requestAnimationFrame(function boot(t) {
+    lastT = t;
+    requestAnimationFrame(frame);
+    // 首屏自检
+    setTimeout(() => {
+      UI_SELFTEST();
+    }, 60);
+  });
+
+  // 供自动化/人工调试用的钩子
+  window.AI3D = {
+    nodes: NODES, cats: CATS, edges: EDGES,
+    select: selectNode, deselect: deselect, focus: faceTo, reset: resetView,
+    state: state,
+    report: function () {
+      return {
+        w: W, h: H, zoom: +zoom.toFixed(3), rotY: +rotY.toFixed(3), rotX: +rotX.toFixed(3),
+        nodes: NODES.length, cats: CATS.length, edges: EDGES.length,
+        selected: state.sel, cat: state.cat, q: state.q,
+        unmatchedRel: NODES.reduce((a, n) => a + (n.rel.length ? 0 : 1), 0)
+      };
+    }
+  };
+
+  function UI_SELFTEST() {
+    const r = window.AI3D.report();
+    console.log('[AI3D] ready', JSON.stringify(r));
+    // 数据完整性自检
+    const bad = [];
+    RAW.forEach(d => d.rel.forEach(x => { if (!byId[x]) bad.push(d.id + '→' + x); }));
+    if (bad.length) console.warn('[AI3D] 无效关联:', bad.join(', '));
+    const noRel = NODES.filter(n => n.rel.length === 0).map(n => n.id);
+    if (noRel.length) console.warn('[AI3D] 缺少关联:', noRel.join(', '));
+  }
+})();
+</script>
+</body>
+</html>
